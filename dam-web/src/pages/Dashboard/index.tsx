@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { Button, Result, Skeleton, Spin } from 'antd'
 import { ReloadOutlined, AppstoreOutlined, ShareAltOutlined, ApiOutlined,
          CodeOutlined, RiseOutlined, ClusterOutlined } from '@ant-design/icons'
@@ -33,13 +33,15 @@ export default function DashboardPage() {
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['dashboard-stats'],
-    queryFn: async () => {
-      const result = await getDashboardStats()
-      setLastUpdated(Date.now())
-      return result
-    },
+    queryFn: getDashboardStats,
     retry: 1,
   })
+
+  useEffect(() => {
+    if (data && !isFetching && !isError) {
+      setLastUpdated(Date.now())
+    }
+  }, [data, isFetching, isError])
 
   const handleRefresh = useCallback(() => {
     refetch()
@@ -73,6 +75,8 @@ export default function DashboardPage() {
             size="small"
             icon={<ReloadOutlined spin={isFetching} />}
             onClick={handleRefresh}
+            aria-label={isFetching ? '刷新中' : '刷新数据'}
+            aria-busy={isFetching}
             style={{ background: 'var(--dam-shell-surface)', borderColor: 'var(--dam-shell-border)', color: 'var(--dam-shell-text)' }}
           >
             刷新
