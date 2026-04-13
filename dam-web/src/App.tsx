@@ -10,6 +10,7 @@ import AssetDetailPage from './pages/AssetDetailPage'
 import AdminPage from './pages/AdminPage'
 import GlobalGraphView from './pages/GlobalGraphView'
 import SkillExportPage from './pages/SkillExport'
+import DashboardPage from './pages/Dashboard'
 import PrivateRoute from './components/auth/PrivateRoute'
 import AdminRoute from './components/auth/AdminRoute'
 
@@ -37,6 +38,7 @@ export default function App() {
         >
           <Route index element={<Navigate to="/product" replace />} />
           <Route path="product/*" element={<ProductView />} />
+          <Route path="dashboard" element={<DashboardPage />} />
           <Route path="dev/*" element={<DevView />} />
           <Route
             path="graph"
