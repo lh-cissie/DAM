@@ -90,17 +90,26 @@ export default function GlobalSearchBar() {
 
   return (
     <AutoComplete
-      style={{ flex: 1, maxWidth: 480 }}
+      style={{ flex: 1, maxWidth: 400 }}
       options={options}
       value={value}
       onSearch={handleSearch}
       onSelect={handleSelect}
       onChange={setValue}
+      dropdownStyle={{
+        background: 'var(--dam-shell-surface)',
+        border: '1px solid var(--dam-shell-border)',
+      }}
     >
       <Input
-        prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
+        prefix={<SearchOutlined style={{ color: 'var(--dam-shell-text-dim)' }} />}
         placeholder="全局搜索资产..."
         allowClear
+        style={{
+          background: 'var(--dam-shell-surface)',
+          borderColor: 'var(--dam-shell-border)',
+          color: 'var(--dam-shell-text)',
+        }}
       />
     </AutoComplete>
   )
