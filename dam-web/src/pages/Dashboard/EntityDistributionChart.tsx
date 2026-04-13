@@ -1,6 +1,7 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import type { EntityCount } from '../../api/dashboard'
 import { ENTITY_COLORS, ENTITY_LABELS } from '../../constants/entityColors'
+import { CHART_TOOLTIP_STYLE } from '../../constants/chartStyles'
 
 interface Props {
   data: EntityCount[]
@@ -20,7 +21,7 @@ export default function EntityDistributionChart({ data }: Props) {
             ))}
           </Pie>
           <Tooltip
-            contentStyle={{ background: '#1E293B', border: '1px solid #334155', color: '#F1F5F9', borderRadius: 8 }}
+            contentStyle={CHART_TOOLTIP_STYLE}
             formatter={(value: number, name: string) => [`${value} 个`, name]}
           />
           <Legend iconSize={10} wrapperStyle={{ color: 'var(--dam-shell-text-muted)', fontSize: 11 }} />

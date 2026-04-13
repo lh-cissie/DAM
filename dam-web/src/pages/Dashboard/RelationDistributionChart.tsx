@@ -1,5 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import type { RelationCount } from '../../api/dashboard'
+import { CHART_TOOLTIP_STYLE } from '../../constants/chartStyles'
 
 interface Props {
   data: RelationCount[]
@@ -14,12 +15,12 @@ export default function RelationDistributionChart({ data }: Props) {
           <XAxis dataKey="type" tick={{ fill: '#94A3B8', fontSize: 11 }} angle={-30} textAnchor="end" />
           <YAxis tick={{ fill: '#94A3B8', fontSize: 11 }} />
           <Tooltip
-            contentStyle={{ background: '#1E293B', border: '1px solid #334155', color: '#F1F5F9', borderRadius: 8 }}
+            contentStyle={CHART_TOOLTIP_STYLE}
             formatter={(value: number) => [`${value} 条`, '数量']}
           />
           <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-            {data.map((_, i) => (
-              <Cell key={i} fill={i % 2 === 0 ? '#3B82F6' : '#2563EB'} />
+            {data.map((item, i) => (
+              <Cell key={`${item.type}-${i}`} fill={i % 2 === 0 ? '#3B82F6' : '#2563EB'} />
             ))}
           </Bar>
         </BarChart>

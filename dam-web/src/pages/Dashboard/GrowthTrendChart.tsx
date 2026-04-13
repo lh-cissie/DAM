@@ -1,5 +1,6 @@
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import type { DailyGrowth } from '../../api/dashboard'
+import { CHART_TOOLTIP_STYLE } from '../../constants/chartStyles'
 
 interface Props {
   data: DailyGrowth[]
@@ -22,7 +23,7 @@ export default function GrowthTrendChart({ data }: Props) {
           <XAxis dataKey="date" tick={{ fill: '#94A3B8', fontSize: 11 }} />
           <YAxis tick={{ fill: '#94A3B8', fontSize: 11 }} allowDecimals={false} />
           <Tooltip
-            contentStyle={{ background: '#1E293B', border: '1px solid #334155', color: '#F1F5F9', borderRadius: 8 }}
+            contentStyle={CHART_TOOLTIP_STYLE}
             formatter={(value: number) => [`${value} 个`, '新增']}
           />
           <Area type="monotone" dataKey="count" stroke="#22C55E" strokeWidth={2} fill="url(#growthGrad)" />
