@@ -1,0 +1,52 @@
+/* src/styles/tokens.css */
+:root {
+  /* Shell 层 */
+  --dam-shell-bg:         #0F172A;
+  --dam-shell-surface:    #1E293B;
+  --dam-shell-border:     #334155;
+  --dam-shell-text:       #F1F5F9;
+  --dam-shell-text-muted: #94A3B8;
+  --dam-shell-text-dim:   #64748B;
+
+  /* 主强调色 */
+  --dam-accent:           #3B82F6;
+  --dam-accent-hover:     #2563EB;
+  --dam-accent-glow:      rgba(59, 130, 246, 0.12);
+  --dam-accent-border:    rgba(59, 130, 246, 0.4);
+
+  /* 内容层 */
+  --dam-content-bg:       #F8FAFC;
+  --dam-content-surface:  #FFFFFF;
+  --dam-content-border:   #E2E8F0;
+  --dam-content-text:     #1E293B;
+  --dam-content-muted:    #475569;
+
+  /* 状态色 */
+  --dam-success:  #22C55E;
+  --dam-warning:  #F59E0B;
+  --dam-error:    #EF4444;
+  --dam-info:     #3B82F6;
+
+  /* 动效 */
+  --dam-transition:       all 0.2s ease-out;
+  --dam-transition-fast:  all 0.15s ease-out;
+  --dam-disabled-opacity: 0.45;
+  --dam-overlay-bg:       rgba(15, 23, 42, 0.75);
+
+  /* 字号 */
+  --dam-font-xs:   11px;
+  --dam-font-sm:   12px;
+  --dam-font-base: 14px;
+  --dam-font-md:   16px;
+  --dam-font-lg:   20px;
+  --dam-font-xl:   24px;
+  --dam-font-2xl:  32px;
+
+  /* 圆角 & 阴影 */
+  --dam-radius-sm: 4px;
+  --dam-radius-md: 8px;
+  --dam-radius-lg: 12px;
+  --dam-shadow-sm: 0 1px 3px rgba(0,0,0,0.12);
+  --dam-shadow-md: 0 4px 12px rgba(0,0,0,0.15);
+  --dam-shadow-lg: 0 8px 24px rgba(0,0,0,0.2);
+}
