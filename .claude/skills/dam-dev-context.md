@@ -8,8 +8,9 @@ type: project-context
 
 ## 当前状态
 
-**UI 重设计 + 资产大屏 计划已写好，等待执行。**  
-**下次新窗口任务：读取计划文件 → 直接启动 Subagent 驱动执行（选项1）。**
+**UI 重设计 + 资产大屏 计划执行中：Task 1–10 已完成，Task 11–14 待执行。**
+
+分支：`feat/ui-redesign-dashboard`（从 `master` 切出）
 
 ---
 
@@ -17,38 +18,56 @@ type: project-context
 
 新窗口打开后，说：
 
-> 读取这个 skill：`c:\Users\EDY\digital-asset-manager\.claude\skills\dam-dev-context.md`，然后用 Subagent 驱动方式执行计划文件：`C:/Users/EDY/digital-asset-manager/docs/superpowers/plans/2026-04-13-ui-redesign-dashboard.md`
+> 读取这个 skill：`c:\Users\EDY\digital-asset-manager\.claude\skills\dam-dev-context.md`，然后继续用 Subagent 驱动方式执行计划，从 **Task 11** 开始。计划文件：`C:/Users/EDY/digital-asset-manager/docs/superpowers/plans/2026-04-13-ui-redesign-dashboard.md`
 
 ---
 
-## 关键文件路径
+## 计划进度（14个 Task）
 
-| 文件 | 说明 |
-|------|------|
-| `docs/superpowers/specs/2026-04-13-ui-redesign-dashboard-design.md` | 设计文档（已通过2轮审查）|
-| `docs/superpowers/plans/2026-04-13-ui-redesign-dashboard.md` | **实现计划（待执行，共14个Task）**|
+| Task | 内容 | 状态 | Commit |
+|------|------|------|--------|
+| 1 | Design Tokens（tokens.css + entityColors.ts）+ recharts 安装 | ✅ 完成 | `c4c5c10` |
+| 2 | `/dashboard` 路由骨架 | ✅ 完成 | `b7ee5ad` |
+| 3 | IconSidebar 深色 + 大屏图标 | ✅ 完成 | `31effca` |
+| 4 | AppLayout TopBar 深色 + 面包屑 | ✅ 完成 | `0340c56` |
+| 5 | GlobalSearchBar 深色适配 | ✅ 完成 | `6d84394` |
+| 6 | LoginPage 深色毛玻璃 | ✅ 完成 | `ac4212a` |
+| 7 | GlobalGraphView 深色 + 毛玻璃工具栏 | ✅ 完成 | `ec168c9` |
+| 8 | SkillExport / AssetTree / DetailTab 升级 | ✅ 完成 | `07d4cdf` |
+| 8.5 | AssetDetailPage Header Band | ✅ 完成 | `fe62484` |
+| 9 | 后端 DashboardController + DashboardService | ✅ 完成 | `b96e5e0` + `f65f6ca` |
+| 10 | 前端 Dashboard API（api/dashboard.ts）+ KpiCard | ✅ 完成 | `ee670a6` |
+| 11 | Dashboard 三张图表（Donut/Bar/Area） | ⏳ 待执行 | — |
+| 12 | Dashboard HotGraphMini（G6 force）| ⏳ 待执行 | — |
+| 13 | Dashboard 主页面组装 | ⏳ 待执行 | — |
+| 14 | 回归验证 | ⏳ 待执行 | — |
 
 ---
 
-## 计划概览（14个 Task）
+## Task 11–13 关键信息
 
-| Task | 内容 | 状态 |
-|------|------|------|
-| 1 | Design Tokens（tokens.css + entityColors.ts）+ recharts 安装 | ⏳ 待执行 |
-| 2 | `/dashboard` 路由骨架 | ⏳ |
-| 3 | IconSidebar 深色 + 大屏图标 | ⏳ |
-| 4 | AppLayout TopBar 深色 + 面包屑 | ⏳ |
-| 5 | GlobalSearchBar 深色适配 | ⏳ |
-| 6 | LoginPage 深色毛玻璃 | ⏳ |
-| 7 | GlobalGraphView 深色 + 毛玻璃工具栏 | ⏳ |
-| 8 | SkillExport / AssetTree / DetailTab 升级 | ⏳ |
-| 8.5 | AssetDetailPage Header Band | ⏳ |
-| 9 | 后端 DashboardController + DashboardService | ⏳ |
-| 10 | 前端 Dashboard API（api/dashboard.ts）+ KpiCard | ⏳ |
-| 11 | Dashboard 三张图表（Donut/Bar/Area） | ⏳ |
-| 12 | Dashboard HotGraphMini（G6 force）| ⏳ |
-| 13 | Dashboard 主页面组装 | ⏳ |
-| 14 | 回归验证 | ⏳ |
+### Task 11 需新建3个文件：
+- `dam-web/src/pages/Dashboard/EntityDistributionChart.tsx`（Donut，用 recharts PieChart）
+- `dam-web/src/pages/Dashboard/RelationDistributionChart.tsx`（Bar，用 recharts BarChart）
+- `dam-web/src/pages/Dashboard/GrowthTrendChart.tsx`（Area，用 recharts AreaChart）
+- 依赖 `../../constants/entityColors`（`ENTITY_COLORS`, `ENTITY_LABELS`）和 `../../api/dashboard` 中的类型
+
+### Task 12 需新建：
+- `dam-web/src/pages/Dashboard/HotGraphMini.tsx`（AntV G6 v5 force 布局，动态 import）
+- 节点点击跳转 `/assets/${entityType.toLowerCase()}/${pgId}`
+
+### Task 13 需新建 + 修改：
+- 新建：`dam-web/src/pages/Dashboard/Dashboard.module.css`
+- 修改：`dam-web/src/pages/Dashboard/index.tsx`（完整替换为组装后的 Dashboard 页面）
+- 使用 `@tanstack/react-query` 的 `useQuery` 拉取数据
+
+---
+
+## 重要的已知偏差（Task 9 中发现）
+
+- `ApiResponse.ok()` 而非 `.success()`（codebase 实际方法名）
+- 实体类有 `@Where(clause = "is_deleted = false")`，所以直接用 `count()` 而非 `countByIsDeletedFalse()`
+- `buildHotEdges` 已优化为 `findTopEdges(200)` 有界查询（防止 `findAll()` 全表扫描）
 
 ---
 
@@ -69,7 +88,7 @@ type: project-context
 | Java 17 (`C:\Users\EDY\.jdks\ms-17.0.18`) | ✅ |
 | Docker Desktop（PostgreSQL 16 + Redis 7 + Neo4j 5）| ✅ 每次开机需 `docker-compose up -d` |
 | Node.js v24.14.0 | ✅ |
-| Maven 3.9.11 | ✅ 需在 PowerShell 中指定 `$env:JAVA_HOME` |
+| Maven 3.9.11 | ✅ bash 中用 `JAVA_HOME="C:/Users/EDY/.jdks/ms-17.0.18" mvn ...` |
 
 ---
 
@@ -80,7 +99,7 @@ type: project-context
 cd C:/Users/EDY/digital-asset-manager
 docker-compose up -d
 
-# 2. 后端
+# 2. 后端（PowerShell）
 $env:JAVA_HOME = "C:\Users\EDY\.jdks\ms-17.0.18"
 mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 
@@ -92,7 +111,7 @@ npm run dev
 
 ---
 
-## 已有资产数据（上个会话创建）
+## 已有资产数据
 
 ### 产品视角
 | 类型 | 名称 | ID |
@@ -129,6 +148,7 @@ npm run dev
 | 数据库 | PostgreSQL 16 + Neo4j 5 + Redis 7 |
 | 前端 | React 18 + TypeScript + Vite + Ant Design 5 |
 | 图可视化 | AntV G6 v5 + ReactFlow |
+| 图表 | Recharts 2.x（已安装）|
 
 ---
 
