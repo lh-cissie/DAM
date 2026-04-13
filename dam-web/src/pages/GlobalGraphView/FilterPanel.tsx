@@ -111,6 +111,10 @@ const FilterPanel: React.FC<Props> = ({ open, onClose, nodes, edges, onFilterCha
           重置
         </Button>
       }
+      styles={{
+        header: { background: '#1E293B', borderBottom: '1px solid #334155', color: '#F1F5F9' },
+        body: { background: '#1E293B', color: '#F1F5F9' },
+      }}
     >
       <Space direction="vertical" style={{ width: '100%' }} size="middle">
         <div>

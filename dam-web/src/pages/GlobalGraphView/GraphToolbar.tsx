@@ -18,8 +18,10 @@ const GraphToolbar: React.FC<Props> = ({ layoutType, onLayoutChange, onFilter, o
   <div
     style={{
       padding: '8px 16px',
-      background: '#fff',
-      borderBottom: '1px solid #f0f0f0',
+      background: 'rgba(15,23,42,0.85)',
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
+      borderBottom: '1px solid #334155',
       display: 'flex',
       gap: 8,
       alignItems: 'center',
@@ -32,6 +34,7 @@ const GraphToolbar: React.FC<Props> = ({ layoutType, onLayoutChange, onFilter, o
         { label: '层级布局', value: 'dagre', icon: <ApartmentOutlined /> },
         { label: '力导向', value: 'force', icon: <NodeIndexOutlined /> },
       ]}
+      style={{ background: 'rgba(255,255,255,0.08)', color: '#F1F5F9' }}
     />
     <Space>
       <Tooltip title="过滤">
