@@ -119,17 +119,17 @@ public class DashboardServiceImpl implements DashboardService {
         Set<String> hotNodeIds = hotNodes.stream()
             .map(n -> n.getEntityType() + "_" + n.getId())
             .collect(Collectors.toSet());
-        return assetRelationRepository.findAll().stream()
+        return assetRelationRepository.findTopEdges(200).stream()
             .filter(r -> {
-                String src = r.getSourceType() + "_" + r.getSourceId();
-                String tgt = r.getTargetType() + "_" + r.getTargetId();
+                String src = r[0].toString() + "_" + r[1].toString();
+                String tgt = r[2].toString() + "_" + r[3].toString();
                 return hotNodeIds.contains(src) && hotNodeIds.contains(tgt);
             })
             .limit(50)
             .map(r -> DashboardStatsDto.HotEdge.builder()
-                .source(r.getSourceType() + "_" + r.getSourceId())
-                .target(r.getTargetType() + "_" + r.getTargetId())
-                .type(r.getRelationType().name())
+                .source(r[0].toString() + "_" + r[1].toString())
+                .target(r[2].toString() + "_" + r[3].toString())
+                .type(r[4].toString())
                 .build())
             .collect(Collectors.toList());
     }

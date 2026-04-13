@@ -38,4 +38,11 @@ public interface AssetRelationRepository extends JpaRepository<AssetRelation, Lo
         LIMIT :limit
         """, nativeQuery = true)
     List<Object[]> findTopNodesByConnectionCount(@Param("limit") int limit);
+
+    @Query(value = """
+        SELECT source_type, source_id, target_type, target_id, relation_type
+        FROM asset_relations
+        LIMIT :limit
+        """, nativeQuery = true)
+    List<Object[]> findTopEdges(@Param("limit") int limit);
 }
