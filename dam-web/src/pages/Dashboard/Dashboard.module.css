@@ -1,0 +1,80 @@
+/* dam-web/src/pages/Dashboard/Dashboard.module.css */
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--dam-shell-bg);
+  overflow-y: auto;
+  padding: 20px 24px;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.headerTitle {
+  font-size: var(--dam-font-lg);
+  font-weight: 700;
+  color: var(--dam-shell-text);
+}
+
+.lastUpdated {
+  font-size: var(--dam-font-sm);
+  color: var(--dam-shell-text-muted);
+}
+
+.kpiRow {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.chartsRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+}
+
+.hotGraphSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 400px;
+}
+
+.sectionTitle {
+  font-size: var(--dam-font-base);
+  font-weight: 600;
+  color: var(--dam-shell-text);
+}
+
+.hotGraphContainer {
+  flex: 1;
+  background: var(--dam-shell-surface);
+  border: 1px solid var(--dam-shell-border);
+  border-radius: var(--dam-radius-lg);
+  overflow: hidden;
+  min-height: 360px;
+}
+
+.skeletonCard {
+  background: var(--dam-shell-surface);
+  border: 1px solid var(--dam-shell-border);
+  border-radius: var(--dam-radius-lg);
+  padding: 20px;
+  flex: 1;
+  min-width: 140px;
+}
+
+.errorContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 300px;
+}
