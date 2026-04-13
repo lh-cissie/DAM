@@ -229,7 +229,22 @@ export default function AssetTree({ viewType }: Props) {
   const rootLabel = viewType === 'product' ? '新建产品线' : '新建领域'
 
   return (
-    <div style={{ padding: '8px 0' }}>
+    <div style={{ padding: '8px 0', background: 'var(--dam-content-bg)' }}>
+      {/* view 标题栏 */}
+      <div style={{
+        height: 40,
+        background: '#EFF6FF',
+        borderBottom: '1px solid var(--dam-content-border)',
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 12px',
+        fontSize: 'var(--dam-font-sm)',
+        fontWeight: 600,
+        color: 'var(--dam-accent)',
+        flexShrink: 0,
+      }}>
+        资产树
+      </div>
       {/* Create root node button */}
       <div
         style={{

@@ -141,7 +141,16 @@ const SkillPreviewPanel: React.FC<Props> = ({ preview, loading, onPreviewChange,
           {preview.feature.name}
         </Text>
         <Space>
-          <Button type="primary" icon={<DownloadOutlined />} onClick={onGenerate}>
+          <Button
+              type="primary"
+              icon={<DownloadOutlined />}
+              onClick={onGenerate}
+              style={{
+                background: 'linear-gradient(135deg, #3B82F6, #2563EB)',
+                border: 'none',
+                color: '#fff',
+              }}
+            >
             生成 Skill 文件
           </Button>
         </Space>

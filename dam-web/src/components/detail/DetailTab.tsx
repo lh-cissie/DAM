@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Button, Input, Space, Tag, Select, Modal, Form, message, Popconfirm, Divider, Tooltip } from 'antd'
-import { PlusOutlined, ArrowRightOutlined, ArrowLeftOutlined } from '@ant-design/icons'
+import { Button, Input, Select, Modal, Form, message, Divider, Tooltip } from 'antd'
+import { PlusOutlined, ArrowRightOutlined, ArrowLeftOutlined, CloseOutlined } from '@ant-design/icons'
 import MDEditor from '@uiw/react-md-editor'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
@@ -90,11 +90,20 @@ function RelationItem({
   const label = ENTITY_TYPE_LABEL[entityType] ?? entityType
 
   return (
-    <Tag
-      closable={closable}
-      onClose={onClose}
-      color={direction === 'in' ? 'geekblue' : 'default'}
-      style={{ cursor: 'pointer', marginBottom: 4, maxWidth: 240 }}
+    <div
+      style={{
+        padding: '8px 12px',
+        marginBottom: 6,
+        background: '#fff',
+        border: '1px solid var(--dam-content-border)',
+        borderRadius: 'var(--dam-radius-md)',
+        borderLeft: '3px solid var(--dam-accent)',
+        transition: 'var(--dam-transition-fast)',
+        cursor: 'pointer',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}
       onClick={() => navigate(`/assets/${routeType}/${entityId}`)}
     >
       <Tooltip title={note}>
@@ -106,7 +115,13 @@ function RelationItem({
           <span style={{ fontSize: 10, color: '#8c8c8c' }}>[{RELATION_TYPE_LABEL[relationType as RelationType] ?? relationType}]</span>
         </span>
       </Tooltip>
-    </Tag>
+      {closable && onClose && (
+        <CloseOutlined
+          style={{ fontSize: 10, color: '#8c8c8c', flexShrink: 0, marginLeft: 8 }}
+          onClick={e => { e.stopPropagation(); onClose() }}
+        />
+      )}
+    </div>
   )
 }
 
@@ -214,7 +229,7 @@ function RelationsPanel({ entityType, id }: { entityType: EntityType; id: number
           <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
             <ArrowRightOutlined style={{ marginRight: 4 }} />{RELATION_TYPE_LABEL[type as RelationType] ?? type}
           </div>
-          <Space size={4} wrap>
+          <div>
             {rels.map(r => (
               <RelationItem
                 key={r.id}
@@ -227,7 +242,7 @@ function RelationsPanel({ entityType, id }: { entityType: EntityType; id: number
                 direction="out"
               />
             ))}
-          </Space>
+          </div>
         </div>
       ))}
 
@@ -237,7 +252,7 @@ function RelationsPanel({ entityType, id }: { entityType: EntityType; id: number
           <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
             <ArrowLeftOutlined style={{ marginRight: 4 }} />被引用
           </div>
-          <Space size={4} wrap>
+          <div>
             {inRelations.map(r => (
               <RelationItem
                 key={r.id}
@@ -248,7 +263,7 @@ function RelationsPanel({ entityType, id }: { entityType: EntityType; id: number
                 direction="in"
               />
             ))}
-          </Space>
+          </div>
         </div>
       )}
 

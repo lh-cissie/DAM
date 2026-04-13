@@ -105,10 +105,10 @@ const SkillExportPage: React.FC = () => {
         <Sider
           width={420}
           style={{
-            background: '#fafafa',
-            borderRight: '1px solid #f0f0f0',
+            background: 'var(--dam-shell-surface)',
+            borderRight: '1px solid var(--dam-shell-border)',
+            height: '100%',
             overflow: 'auto',
-            padding: 16,
           }}
         >
           <MatchInputPanel onMatch={handleMatch} loading={loading} />
