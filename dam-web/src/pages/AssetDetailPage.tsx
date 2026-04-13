@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { Tabs, Spin, Result } from 'antd'
+import { ENTITY_COLORS } from '../constants/entityColors'
 import { useQuery } from '@tanstack/react-query'
 import type { EntityType } from '../types'
 import {
@@ -78,30 +79,65 @@ export default function AssetDetailPage() {
   }
 
   const title = (data.name as string) || (data.title as string) || `${entityType} #${id}`
+  const entityColor = ENTITY_COLORS[entityType] ?? '#3B82F6'
 
   return (
-    <div style={{ padding: '16px 24px', height: '100%', overflow: 'auto' }}>
-      <h2 style={{ marginBottom: 16 }}>{title}</h2>
-      <Tabs
-        defaultActiveKey="detail"
-        items={[
-          {
-            key: 'detail',
-            label: '详情',
-            children: <DetailTab entityType={entityType} id={id} data={data} />,
-          },
-          {
-            key: 'graph',
-            label: '关系图',
-            children: <RelationGraphTab entityType={entityType} id={id} />,
-          },
-          {
-            key: 'skill',
-            label: 'Skill 导出',
-            children: <SkillExportTab entityType={entityType} id={id} featureName={title} />,
-          },
-        ]}
-      />
+    <div style={{ height: '100%', overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
+      {/* Header Band */}
+      <div style={{
+        height: 64,
+        background: `linear-gradient(135deg, ${entityColor}22 0%, #0F172A 100%)`,
+        borderBottom: '1px solid #334155',
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 24px',
+        gap: 12,
+        flexShrink: 0,
+      }}>
+        <span style={{
+          background: entityColor,
+          color: '#fff',
+          fontSize: 11,
+          fontWeight: 600,
+          padding: '2px 8px',
+          borderRadius: 4,
+          textTransform: 'uppercase',
+          letterSpacing: '0.5px',
+        }}>
+          {entityType.replace(/_/g, ' ')}
+        </span>
+        <span style={{ color: '#F1F5F9', fontWeight: 700, fontSize: 18, flex: 1 }}>
+          {title}
+        </span>
+        <span style={{ color: '#64748B', fontSize: 12 }}>
+          #{id}
+        </span>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ flex: 1, padding: '0 24px', overflow: 'auto' }}>
+        <Tabs
+          defaultActiveKey="detail"
+          style={{ height: '100%' }}
+          items={[
+            {
+              key: 'detail',
+              label: '详情',
+              children: <DetailTab entityType={entityType} id={id} data={data} />,
+            },
+            {
+              key: 'graph',
+              label: '关系图',
+              children: <RelationGraphTab entityType={entityType} id={id} />,
+            },
+            {
+              key: 'skill',
+              label: 'Skill 导出',
+              children: <SkillExportTab entityType={entityType} id={id} featureName={title} />,
+            },
+          ]}
+        />
+      </div>
     </div>
   )
 }
