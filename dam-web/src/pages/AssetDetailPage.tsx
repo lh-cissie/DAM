@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
-import { Tabs, Spin, Result } from 'antd'
+import { Tabs, Spin, Result, Breadcrumb } from 'antd'
+import { Link } from 'react-router-dom'
 import { ENTITY_COLORS } from '../constants/entityColors'
 import { useQuery } from '@tanstack/react-query'
 import type { EntityType } from '../types'
@@ -19,6 +20,8 @@ import {
 import DetailTab from '../components/detail/DetailTab'
 import RelationGraphTab from '../components/detail/RelationGraphTab'
 import SkillExportTab from '../components/detail/SkillExportTab'
+import TechStackTab from '../components/detail/TechStackTab'
+import { useAncestors } from '../hooks/useAncestors'
 
 function routeTypeToEntityType(raw: string): EntityType {
   const map: Record<string, EntityType> = {
@@ -38,18 +41,19 @@ function routeTypeToEntityType(raw: string): EntityType {
 }
 
 async function fetchAsset(entityType: EntityType, id: number): Promise<{ name?: string; title?: string; [key: string]: unknown }> {
+  type R = Promise<{ name?: string; title?: string; [key: string]: unknown }>
   switch (entityType) {
-    case 'PRODUCT_LINE': return getProductLine(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'APPLICATION': return getApplication(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'FEATURE': return getFeature(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'PAGE': return getPage(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'REQUIREMENT': return getRequirement(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'DOMAIN': return getDomain(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'SERVICE': return getService(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'API': return getApi(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'DB_TABLE': return getDbTable(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'TECH_DOC': return getTechDoc(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
-    case 'CODE_PATH': return getCodePath(id) as Promise<{ name?: string; title?: string; [key: string]: unknown }>
+    case 'PRODUCT_LINE': return getProductLine(id) as unknown as R
+    case 'APPLICATION': return getApplication(id) as unknown as R
+    case 'FEATURE': return getFeature(id) as unknown as R
+    case 'PAGE': return getPage(id) as unknown as R
+    case 'REQUIREMENT': return getRequirement(id) as unknown as R
+    case 'DOMAIN': return getDomain(id) as unknown as R
+    case 'SERVICE': return getService(id) as unknown as R
+    case 'API': return getApi(id) as unknown as R
+    case 'DB_TABLE': return getDbTable(id) as unknown as R
+    case 'TECH_DOC': return getTechDoc(id) as unknown as R
+    case 'CODE_PATH': return getCodePath(id) as unknown as R
     default: throw new Error(`Unknown entity type: ${entityType}`)
   }
 }
@@ -65,6 +69,8 @@ export default function AssetDetailPage() {
     queryFn: () => fetchAsset(entityType, id),
     enabled: !!entityType && !!id,
   })
+
+  const { data: ancestors } = useAncestors(entityType, id)
 
   if (isLoading) {
     return (
@@ -83,6 +89,27 @@ export default function AssetDetailPage() {
 
   return (
     <div style={{ height: '100%', overflow: 'auto', display: 'flex', flexDirection: 'column' }}>
+      {/* Breadcrumb */}
+      {ancestors && ancestors.length > 1 && (
+        <div style={{
+          padding: '8px 24px',
+          background: 'var(--dam-content-bg)',
+          borderBottom: '1px solid var(--dam-content-border)',
+          flexShrink: 0,
+        }}>
+          <Breadcrumb
+            items={ancestors.map((item, idx) => {
+              const isLast = idx === ancestors.length - 1
+              return {
+                title: isLast
+                  ? <span style={{ color: '#1d2939', fontWeight: 500 }}>{item.name}</span>
+                  : <Link to={`/assets/${item.routeType}/${item.id}`} style={{ color: '#3B82F6' }}>{item.name}</Link>,
+              }
+            })}
+          />
+        </div>
+      )}
+
       {/* Header Band */}
       <div style={{
         height: 64,
@@ -125,6 +152,11 @@ export default function AssetDetailPage() {
               label: '详情',
               children: <DetailTab entityType={entityType} id={id} data={data} />,
             },
+            ...(entityType === 'FEATURE' ? [{
+              key: 'techstack',
+              label: '功能地图',
+              children: <TechStackTab featureId={id} />,
+            }] : []),
             {
               key: 'graph',
               label: '关系图',

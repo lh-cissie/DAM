@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, Input, Select, Modal, Form, message, Divider, Tooltip } from 'antd'
+import { useState, useRef, useCallback, useEffect } from 'react'
+import { Button, Input, Select, Modal, Form, message, Divider, Tooltip, Badge, Tag } from 'antd'
 import { PlusOutlined, ArrowRightOutlined, ArrowLeftOutlined, CloseOutlined } from '@ant-design/icons'
 import MDEditor from '@uiw/react-md-editor'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -31,7 +31,9 @@ import {
   getDbTable,
   getTechDoc,
   getCodePath,
+  search,
 } from '../../api/assets'
+import { ENTITY_COLORS } from '../../constants/entityColors'
 
 type AssetData = Record<string, unknown>
 
@@ -54,8 +56,8 @@ async function fetchAssetName(entityType: EntityType, id: number): Promise<strin
       }
     })()
     if (!data) return `${entityType} #${id}`
-    return (data as Record<string, unknown>).name as string
-      || (data as Record<string, unknown>).title as string
+    return (data as unknown as Record<string, unknown>).name as string
+      || (data as unknown as Record<string, unknown>).title as string
       || `${entityType} #${id}`
   } catch {
     return `${entityType} #${id}`
@@ -107,12 +109,14 @@ function RelationItem({
       onClick={() => navigate(`/assets/${routeType}/${entityId}`)}
     >
       <Tooltip title={note}>
-        <span>
-          <span style={{ fontSize: 11, color: '#8c8c8c' }}>{label}</span>
-          {' · '}
-          <span style={{ fontWeight: 500 }}>{name ?? `#${entityId}`}</span>
-          {' '}
-          <span style={{ fontSize: 10, color: '#8c8c8c' }}>[{RELATION_TYPE_LABEL[relationType as RelationType] ?? relationType}]</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden' }}>
+          <span style={{
+            display: 'inline-block', width: 8, height: 8, borderRadius: 4, flexShrink: 0,
+            background: ENTITY_COLORS[entityType] ?? '#ccc',
+          }} />
+          <span style={{ fontSize: 11, color: '#8c8c8c', flexShrink: 0 }}>{label}</span>
+          <span style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name ?? `#${entityId}`}</span>
+          <span style={{ fontSize: 10, color: '#8c8c8c', flexShrink: 0 }}>[{RELATION_TYPE_LABEL[relationType as RelationType] ?? relationType}]</span>
         </span>
       </Tooltip>
       {closable && onClose && (
@@ -133,17 +137,17 @@ interface Props {
 
 async function updateAsset(entityType: EntityType, id: number, data: AssetData): Promise<AssetData> {
   switch (entityType) {
-    case 'PRODUCT_LINE': return updateProductLine(id, data) as Promise<AssetData>
-    case 'APPLICATION': return updateApplication(id, data) as Promise<AssetData>
-    case 'FEATURE': return updateFeature(id, data) as Promise<AssetData>
-    case 'PAGE': return updatePage(id, data) as Promise<AssetData>
-    case 'REQUIREMENT': return updateRequirement(id, data) as Promise<AssetData>
-    case 'DOMAIN': return updateDomain(id, data) as Promise<AssetData>
-    case 'SERVICE': return updateService(id, data) as Promise<AssetData>
-    case 'API': return updateApi(id, data) as Promise<AssetData>
-    case 'DB_TABLE': return updateDbTable(id, data) as Promise<AssetData>
-    case 'TECH_DOC': return updateTechDoc(id, data) as Promise<AssetData>
-    case 'CODE_PATH': return updateCodePath(id, data) as Promise<AssetData>
+    case 'PRODUCT_LINE': return updateProductLine(id, data) as unknown as Promise<AssetData>
+    case 'APPLICATION': return updateApplication(id, data) as unknown as Promise<AssetData>
+    case 'FEATURE': return updateFeature(id, data) as unknown as Promise<AssetData>
+    case 'PAGE': return updatePage(id, data) as unknown as Promise<AssetData>
+    case 'REQUIREMENT': return updateRequirement(id, data) as unknown as Promise<AssetData>
+    case 'DOMAIN': return updateDomain(id, data) as unknown as Promise<AssetData>
+    case 'SERVICE': return updateService(id, data) as unknown as Promise<AssetData>
+    case 'API': return updateApi(id, data) as unknown as Promise<AssetData>
+    case 'DB_TABLE': return updateDbTable(id, data) as unknown as Promise<AssetData>
+    case 'TECH_DOC': return updateTechDoc(id, data) as unknown as Promise<AssetData>
+    case 'CODE_PATH': return updateCodePath(id, data) as unknown as Promise<AssetData>
     default: throw new Error('Unknown type')
   }
 }
@@ -172,6 +176,39 @@ function RelationsPanel({ entityType, id }: { entityType: EntityType; id: number
   const qc = useQueryClient()
   const [addOpen, setAddOpen] = useState(false)
   const [addForm] = Form.useForm()
+  const [searchOpts, setSearchOpts] = useState<Array<{ value: number; label: React.ReactNode }>>([])
+  const [searchLoading, setSearchLoading] = useState(false)
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const selectedTargetType = Form.useWatch('targetType', addForm) as EntityType | undefined
+
+  useEffect(() => {
+    setSearchOpts([])
+    addForm.setFieldValue('targetId', undefined)
+  }, [selectedTargetType, addForm])
+
+  const handleSearchTarget = useCallback((q: string) => {
+    if (!q || !selectedTargetType) { setSearchOpts([]); return }
+    clearTimeout(searchTimerRef.current)
+    searchTimerRef.current = setTimeout(async () => {
+      setSearchLoading(true)
+      try {
+        const res = await search(q)
+        const filtered = res.results.filter(r => r.entityType === selectedTargetType)
+        setSearchOpts(filtered.map(r => ({
+          value: r.id,
+          label: (
+            <span>
+              <span style={{
+                display: 'inline-block', width: 8, height: 8, borderRadius: 4,
+                background: ENTITY_COLORS[r.entityType] ?? '#ccc', marginRight: 6,
+              }} />
+              {r.name} <span style={{ color: '#8c8c8c', fontSize: 11 }}>#{r.id}</span>
+            </span>
+          ),
+        })))
+      } catch { /* ignore */ } finally { setSearchLoading(false) }
+    }, 300)
+  }, [selectedTargetType])
 
   const { data: outRelations = [] } = useQuery({
     queryKey: ['relations-out', entityType, id],
@@ -220,14 +257,16 @@ function RelationsPanel({ entityType, id }: { entityType: EntityType; id: number
       </div>
 
       {Object.entries(grouped).length === 0 && inRelations.length === 0 && (
-        <div style={{ color: '#8c8c8c', fontSize: 13 }}>暂无关联</div>
+        <div style={{ color: '#8c8c8c', fontSize: 13 }}>暂无关联关系</div>
       )}
 
       {/* Outgoing relations */}
       {Object.entries(grouped).map(([type, rels]) => (
         <div key={type} style={{ marginBottom: 8 }}>
-          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
-            <ArrowRightOutlined style={{ marginRight: 4 }} />{RELATION_TYPE_LABEL[type as RelationType] ?? type}
+          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <ArrowRightOutlined />
+            <span>{RELATION_TYPE_LABEL[type as RelationType] ?? type}</span>
+            <Badge count={rels.length} size="small" style={{ background: '#e6f4ff', color: '#1677ff', boxShadow: 'none' }} />
           </div>
           <div>
             {rels.map(r => (
@@ -249,8 +288,10 @@ function RelationsPanel({ entityType, id }: { entityType: EntityType; id: number
       {/* Incoming relations */}
       {inRelations.length > 0 && (
         <div style={{ marginTop: 8 }}>
-          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
-            <ArrowLeftOutlined style={{ marginRight: 4 }} />被引用
+          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <ArrowLeftOutlined />
+            <span>被引用</span>
+            <Tag color="blue" style={{ fontSize: 11, padding: '0 4px', lineHeight: '18px', margin: 0 }}>{inRelations.length}</Tag>
           </div>
           <div>
             {inRelations.map(r => (
@@ -290,10 +331,22 @@ function RelationsPanel({ entityType, id }: { entityType: EntityType; id: number
             <Select options={RELATION_TYPES.map(t => ({ value: t, label: `${RELATION_TYPE_LABEL[t]}（${t}）` }))} />
           </Form.Item>
           <Form.Item name="targetType" label="目标类型" rules={[{ required: true }]}>
-            <Select options={ENTITY_TYPES.map(t => ({ value: t, label: `${ENTITY_TYPE_LABEL[t] ?? t}（${t}）` }))} />
+            <Select
+              options={ENTITY_TYPES.map(t => ({ value: t, label: `${ENTITY_TYPE_LABEL[t] ?? t}（${t}）` }))}
+              onChange={() => { setSearchOpts([]); addForm.setFieldValue('targetId', undefined) }}
+            />
           </Form.Item>
-          <Form.Item name="targetId" label="目标 ID" rules={[{ required: true }]}>
-            <Input type="number" />
+          <Form.Item name="targetId" label="目标资产" rules={[{ required: true, message: '请搜索并选择目标资产' }]}>
+            <Select
+              showSearch
+              filterOption={false}
+              loading={searchLoading}
+              onSearch={handleSearchTarget}
+              options={searchOpts}
+              placeholder={selectedTargetType ? '输入名称搜索...' : '请先选择目标类型'}
+              disabled={!selectedTargetType}
+              notFoundContent={searchLoading ? '搜索中...' : '未找到匹配资产，请输入关键字'}
+            />
           </Form.Item>
           <Form.Item name="note" label="备注">
             <Input />
@@ -471,7 +524,7 @@ export default function DetailTab({ entityType, id, data }: Props) {
       </div>
 
       {/* Right column: relations */}
-      <div style={{ width: 280, flexShrink: 0 }}>
+      <div style={{ width: 320, flexShrink: 0 }}>
         <RelationsPanel entityType={entityType} id={id} />
       </div>
     </div>

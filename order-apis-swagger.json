@@ -1,0 +1,180 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "订单系统 API",
+    "version": "1.0.0",
+    "description": "订单组的派单服务 API 定义"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "本地开发环境"
+    }
+  ],
+  "paths": {
+    "/attendance-order/start": {
+      "post": {
+        "tags": ["按时段派单"],
+        "summary": "按时段派单",
+        "description": "立即派单接口，校验实名/花名册/黑名单/规则后建订单",
+        "operationId": "startAttendanceOrder",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "integer",
+                    "description": "用户ID"
+                  },
+                  "taskTimeId": {
+                    "type": "integer",
+                    "description": "时段ID"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "派单成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "integer",
+                      "description": "订单ID"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendance-order/scheduled/start": {
+      "post": {
+        "tags": ["按时段派单"],
+        "summary": "定时派单",
+        "description": "定时派单接口，按排班计划定时执行派单",
+        "operationId": "startScheduledAttendanceOrder",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scheduleId": {
+                    "type": "integer",
+                    "description": "排班ID"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "定时派单成功"
+          }
+        }
+      }
+    },
+    "/api/fixed-schedule/batch-add": {
+      "post": {
+        "tags": ["一口价派单"],
+        "summary": "一口价派单 - 批量添加",
+        "description": "批量添加固定排班，校验服务规格/封账/时段后写排班主从表，发 MQ 创建订单",
+        "operationId": "fixedScheduleBatchAdd",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "schedules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "userId": {
+                          "type": "integer"
+                        },
+                        "serviceId": {
+                          "type": "integer"
+                        },
+                        "scheduleDate": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "批量添加成功"
+          }
+        }
+      }
+    },
+    "/api/shop-user-schedule/fine-schedule/edit": {
+      "post": {
+        "tags": ["精细化派单"],
+        "summary": "精细化派单 - 编辑",
+        "description": "编辑精细化派单，支持新增/修改/取消，校验可接单/休息时间/时段冲突，发 MQ 创建/更新/取消订单",
+        "operationId": "fineScheduleEdit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "integer"
+                  },
+                  "scheduleDetails": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "date": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "timeSlots": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "编辑成功"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { Tree, Dropdown, message, Popconfirm, Spin } from 'antd'
 import type { DataNode, EventDataNode } from 'antd/es/tree'
 import {
@@ -15,18 +15,25 @@ import {
   listApplications,
   listFeatures,
   listPages,
+  listRequirements,
   listDomains,
   listServices,
+  listApis,
+  listDbTables,
   deleteProductLine,
   deleteApplication,
   deleteFeature,
   deletePage,
+  deleteRequirement,
   deleteDomain,
   deleteService,
+  deleteApi,
+  deleteDbTable,
 } from '../../api/assets'
 import type { EntityType } from '../../types'
 import QuickCreateModal from './QuickCreateModal'
 import SwaggerImportModal from '../import/SwaggerImportModal'
+import DdlImportModal from '../import/DdlImportModal'
 
 interface TreeNodeData extends DataNode {
   entityType: EntityType
@@ -39,8 +46,10 @@ const ICON_MAP: Partial<Record<EntityType, React.ReactNode>> = {
   APPLICATION: <AppstoreOutlined style={{ color: '#52c41a' }} />,
   FEATURE: <FolderOutlined style={{ color: '#faad14' }} />,
   PAGE: <FileTextOutlined style={{ color: '#722ed1' }} />,
+  REQUIREMENT: <FileTextOutlined style={{ color: '#13c2c2' }} />,
   DOMAIN: <CodeOutlined style={{ color: '#1677ff' }} />,
   SERVICE: <ApiOutlined style={{ color: '#52c41a' }} />,
+  API: <ApiOutlined style={{ color: '#fa8c16' }} />,
   DB_TABLE: <DatabaseOutlined style={{ color: '#f5222d' }} />,
   TECH_DOC: <FileTextOutlined style={{ color: '#8c8c8c' }} />,
 }
@@ -70,8 +79,11 @@ async function deleteAsset(entityType: EntityType, id: number) {
     case 'APPLICATION': return deleteApplication(id)
     case 'FEATURE': return deleteFeature(id)
     case 'PAGE': return deletePage(id)
+    case 'REQUIREMENT': return deleteRequirement(id)
     case 'DOMAIN': return deleteDomain(id)
     case 'SERVICE': return deleteService(id)
+    case 'API': return deleteApi(id)
+    case 'DB_TABLE': return deleteDbTable(id)
     default: throw new Error(`Delete not supported for ${entityType}`)
   }
 }
@@ -96,6 +108,9 @@ export default function AssetTree({ viewType }: Props) {
     childType: EntityType
   } | null>(null)
   const [swaggerServiceId, setSwaggerServiceId] = useState<number | null>(null)
+  const [ddlServiceId, setDdlServiceId] = useState<number | null>(null)
+  const [treeWidth, setTreeWidth] = useState(340)
+  const resizeRef = useRef<HTMLDivElement>(null)
 
   // Build initial root nodes
   const loadRootNodes = useCallback(async () => {
@@ -163,7 +178,7 @@ export default function AssetTree({ viewType }: Props) {
               icon: ICON_MAP['FEATURE'],
               entityType: 'FEATURE' as EntityType,
               pgId: f.id,
-              isLeaf: true,
+              isLeaf: false,
             })),
             ...pageResult.content.map(p => ({
               key: `PAGE_${p.id}`,
@@ -174,6 +189,16 @@ export default function AssetTree({ viewType }: Props) {
               isLeaf: true,
             })),
           ]
+        } else if (entityType === 'FEATURE') {
+          const result = await listRequirements({ featureId: pgId, size: 200 })
+          children = result.content.map(r => ({
+            key: `REQUIREMENT_${r.id}`,
+            title: r.title,
+            icon: ICON_MAP['REQUIREMENT'],
+            entityType: 'REQUIREMENT' as EntityType,
+            pgId: r.id,
+            isLeaf: true,
+          }))
         } else if (entityType === 'DOMAIN') {
           const result = await listServices({ domainId: pgId, size: 200 })
           children = result.content.map(svc => ({
@@ -182,8 +207,31 @@ export default function AssetTree({ viewType }: Props) {
             icon: ICON_MAP['SERVICE'],
             entityType: 'SERVICE' as EntityType,
             pgId: svc.id,
-            isLeaf: true,
+            isLeaf: false,
           }))
+        } else if (entityType === 'SERVICE') {
+          const [apiResult, tableResult] = await Promise.all([
+            listApis({ serviceId: pgId, size: 200 }),
+            listDbTables({ serviceId: pgId, size: 200 }),
+          ])
+          children = [
+            ...apiResult.content.map(a => ({
+              key: `API_${a.id}`,
+              title: `${a.httpMethod} ${a.path}`,
+              icon: ICON_MAP['API'],
+              entityType: 'API' as EntityType,
+              pgId: a.id,
+              isLeaf: true,
+            })),
+            ...tableResult.content.map(t => ({
+              key: `DB_TABLE_${t.id}`,
+              title: t.name,
+              icon: ICON_MAP['DB_TABLE'],
+              entityType: 'DB_TABLE' as EntityType,
+              pgId: t.id,
+              isLeaf: true,
+            })),
+          ]
         }
       } catch {
         message.error('加载子节点失败')
@@ -196,9 +244,34 @@ export default function AssetTree({ viewType }: Props) {
   )
 
   // Initialize on mount
-  useState(() => {
+  useEffect(() => {
     loadRootNodes()
-  })
+  }, [loadRootNodes])
+
+  // Handle resize
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!resizeRef.current) return
+      const newWidth = e.clientX - resizeRef.current.getBoundingClientRect().left
+      if (newWidth > 200 && newWidth < 600) {
+        setTreeWidth(newWidth)
+      }
+    }
+
+    const handleMouseUp = () => {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+    }
+
+    const handleMouseDown = () => {
+      document.addEventListener('mousemove', handleMouseMove)
+      document.addEventListener('mouseup', handleMouseUp)
+    }
+
+    const divider = resizeRef.current
+    divider?.addEventListener('mousedown', handleMouseDown)
+    return () => divider?.removeEventListener('mousedown', handleMouseDown)
+  }, [])
 
   const handleRightClick = ({ event, node }: { event: React.MouseEvent; node: EventDataNode<TreeNodeData> }) => {
     event.preventDefault()
@@ -229,157 +302,220 @@ export default function AssetTree({ viewType }: Props) {
   const rootLabel = viewType === 'product' ? '新建产品线' : '新建领域'
 
   return (
-    <div style={{ padding: '8px 0', background: 'var(--dam-content-bg)' }}>
-      {/* view 标题栏 */}
-      <div style={{
-        height: 40,
-        background: '#EFF6FF',
-        borderBottom: '1px solid var(--dam-content-border)',
-        display: 'flex',
-        alignItems: 'center',
-        padding: '0 12px',
-        fontSize: 'var(--dam-font-sm)',
-        fontWeight: 600,
-        color: 'var(--dam-accent)',
-        flexShrink: 0,
-      }}>
-        资产树
-      </div>
-      {/* Create root node button */}
-      <div
-        style={{
+    <div style={{ display: 'flex', height: '100%' }}>
+      {/* Tree Panel */}
+      <div style={{ width: treeWidth, display: 'flex', flexDirection: 'column', background: 'var(--dam-content-bg)' }}>
+        {/* view 标题栏 */}
+        <div style={{
+          height: 40,
+          background: '#EFF6FF',
+          borderBottom: '1px solid var(--dam-content-border)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '4px 8px 8px',
-          borderBottom: '1px solid #f0f0f0',
-          marginBottom: 4,
-        }}
-      >
-        <span style={{ fontSize: 12, color: '#8c8c8c', fontWeight: 500 }}>
-          {viewType === 'product' ? '产品线' : '领域'}
-        </span>
+          padding: '0 12px',
+          fontSize: 'var(--dam-font-sm)',
+          fontWeight: 600,
+          color: 'var(--dam-accent)',
+          flexShrink: 0,
+        }}>
+          资产树
+        </div>
+        {/* Create root node button */}
         <div
-          title={rootLabel}
-          style={{ cursor: 'pointer', color: '#1677ff', fontSize: 16, lineHeight: 1, padding: '0 2px' }}
-          onClick={() =>
-            setCreateModal({ parentType: rootEntityType, parentId: 0, childType: rootEntityType })
-          }
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '4px 8px 8px',
+            borderBottom: '1px solid #f0f0f0',
+            marginBottom: 4,
+            paddingLeft: 12,
+            paddingRight: 12,
+          }}
         >
-          +
+          <span style={{ fontSize: 12, color: '#8c8c8c', fontWeight: 500 }}>
+            {viewType === 'product' ? '产品线' : '领域'}
+          </span>
+          <div
+            title={rootLabel}
+            style={{ cursor: 'pointer', color: '#1677ff', fontSize: 16, lineHeight: 1, padding: '0 2px' }}
+            onClick={() =>
+              setCreateModal({ parentType: rootEntityType, parentId: 0, childType: rootEntityType })
+            }
+          >
+            +
+          </div>
+        </div>
+
+        {loading && (
+          <div style={{ textAlign: 'center', padding: 16 }}>
+            <Spin size="small" />
+          </div>
+        )}
+
+        <div style={{ padding: '8px 0', flex: 1, overflow: 'auto' }}>
+          <Tree
+            showIcon
+            blockNode
+            treeData={treeData as DataNode[]}
+            loadData={onLoadData as (node: EventDataNode<DataNode>) => Promise<void>}
+            loadedKeys={loadedKeys}
+            onRightClick={handleRightClick as (info: { event: React.MouseEvent; node: EventDataNode<DataNode> }) => void}
+            onSelect={handleSelect as (selectedKeys: unknown, info: { node: EventDataNode<DataNode> }) => void}
+            style={{
+              fontSize: 14,
+            }}
+            className="dam-asset-tree"
+          />
         </div>
       </div>
 
-      {loading && (
-        <div style={{ textAlign: 'center', padding: 16 }}>
-          <Spin size="small" />
-        </div>
-      )}
+      {/* Resize Divider */}
+      <div
+        ref={resizeRef}
+        style={{
+          width: 8,
+          background: 'transparent',
+          cursor: 'col-resize',
+          transition: 'background-color 0.2s ease',
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          userSelect: 'none',
+        }}
+        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(59, 130, 246, 0.3)')}
+        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+      >
+        <div style={{
+          width: 4,
+          height: 40,
+          background: 'rgba(59, 130, 246, 0.5)',
+          borderRadius: 2,
+        }} />
+      </div>
 
-      <Tree
-        showIcon
-        blockNode
-        treeData={treeData as DataNode[]}
-        loadData={onLoadData as (node: EventDataNode<DataNode>) => Promise<void>}
-        loadedKeys={loadedKeys}
-        onRightClick={handleRightClick as (info: { event: React.MouseEvent; node: EventDataNode<DataNode> }) => void}
-        onSelect={handleSelect as (selectedKeys: unknown, info: { node: EventDataNode<DataNode> }) => void}
-      />
-
-      {/* Context menu */}
-      {contextMenu && (
-        <div
-          style={{
-            position: 'fixed',
-            top: contextMenu.y,
-            left: contextMenu.x,
-            zIndex: 1000,
-            background: '#fff',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-            borderRadius: 4,
-            minWidth: 160,
-            padding: '4px 0',
-          }}
-          onMouseLeave={() => setContextMenu(null)}
-        >
-          {childConfigs.map(cfg => (
-            <div
-              key={cfg.entityType}
-              style={{ padding: '6px 16px', cursor: 'pointer', fontSize: 14 }}
-              onClick={() => {
-                setCreateModal({
-                  parentType: contextMenu.node.entityType,
-                  parentId: contextMenu.node.pgId,
-                  childType: cfg.entityType,
-                })
-                setContextMenu(null)
-              }}
-            >
-              + {cfg.label}
-            </div>
-          ))}
-          {contextMenu.node.entityType === 'SERVICE' && (
-            <div
-              style={{ padding: '6px 16px', cursor: 'pointer', fontSize: 14 }}
-              onClick={() => {
-                setSwaggerServiceId(contextMenu.node.pgId)
-                setContextMenu(null)
-              }}
-            >
-              导入接口 (Swagger)
-            </div>
-          )}
-          <div style={{ borderTop: '1px solid #f0f0f0', margin: '4px 0' }} />
-          <Popconfirm
-            title="确认删除？此操作不可撤销。"
-            onConfirm={() => handleDelete(contextMenu.node)}
-            onCancel={() => setContextMenu(null)}
+      {/* Content Area */}
+      <div style={{ flex: 1, overflow: 'auto', background: 'var(--dam-content-bg)' }}>
+        {/* Context menu */}
+        {contextMenu && (
+          <div
+            style={{
+              position: 'fixed',
+              top: contextMenu.y,
+              left: contextMenu.x,
+              zIndex: 1000,
+              background: '#fff',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+              borderRadius: 4,
+              minWidth: 160,
+              padding: '4px 0',
+            }}
+            onMouseLeave={() => setContextMenu(null)}
           >
-            <div
-              style={{ padding: '6px 16px', cursor: 'pointer', fontSize: 14, color: '#f5222d' }}
+            {childConfigs.map(cfg => (
+              <div
+                key={cfg.entityType}
+                style={{ padding: '6px 16px', cursor: 'pointer', fontSize: 14 }}
+                onClick={() => {
+                  setCreateModal({
+                    parentType: contextMenu.node.entityType,
+                    parentId: contextMenu.node.pgId,
+                    childType: cfg.entityType,
+                  })
+                  setContextMenu(null)
+                }}
+              >
+                + {cfg.label}
+              </div>
+            ))}
+            {contextMenu.node.entityType === 'SERVICE' && (
+              <>
+                <div
+                  style={{ padding: '6px 16px', cursor: 'pointer', fontSize: 14 }}
+                  onClick={() => {
+                    setSwaggerServiceId(contextMenu.node.pgId)
+                    setContextMenu(null)
+                  }}
+                >
+                  导入接口 (Swagger)
+                </div>
+                <div
+                  style={{ padding: '6px 16px', cursor: 'pointer', fontSize: 14 }}
+                  onClick={() => {
+                    setDdlServiceId(contextMenu.node.pgId)
+                    setContextMenu(null)
+                  }}
+                >
+                  导入数据表 (DDL)
+                </div>
+              </>
+            )}
+            <div style={{ borderTop: '1px solid #f0f0f0', margin: '4px 0' }} />
+            <Popconfirm
+              title="确认删除？此操作不可撤销。"
+              onConfirm={() => handleDelete(contextMenu.node)}
+              onCancel={() => setContextMenu(null)}
             >
-              删除
-            </div>
-          </Popconfirm>
-        </div>
-      )}
+              <div
+                style={{ padding: '6px 16px', cursor: 'pointer', fontSize: 14, color: '#f5222d' }}
+              >
+                删除
+              </div>
+            </Popconfirm>
+          </div>
+        )}
 
-      {/* Quick create modal */}
-      {createModal && (
-        <QuickCreateModal
-          open={true}
-          parentType={createModal.parentType}
-          parentId={createModal.parentId}
-          childType={createModal.childType}
-          onClose={() => setCreateModal(null)}
-          onCreated={() => {
-            if (createModal.parentId === 0) {
-              // Root node created – reload the whole tree
-              setTreeData([])
-              setLoadedKeys([])
-              loadRootNodes()
-            } else {
-              // Child node created – reload parent's children
-              const parentKey = `${createModal.parentType}_${createModal.parentId}`
-              setLoadedKeys(prev => prev.filter(k => k !== parentKey))
-              setTreeData(prev => updateTreeData(prev, parentKey, []))
-            }
-          }}
-        />
-      )}
+        {/* Quick create modal */}
+        {createModal && (
+          <QuickCreateModal
+            open={true}
+            parentType={createModal.parentType}
+            parentId={createModal.parentId}
+            childType={createModal.childType}
+            onClose={() => setCreateModal(null)}
+            onCreated={() => {
+              if (createModal.parentId === 0) {
+                // Root node created – reload the whole tree
+                setTreeData([])
+                setLoadedKeys([])
+                loadRootNodes()
+              } else {
+                // Child node created – reload parent's children
+                const parentKey = `${createModal.parentType}_${createModal.parentId}`
+                setLoadedKeys(prev => prev.filter(k => k !== parentKey))
+                setTreeData(prev => updateTreeData(prev, parentKey, []))
+              }
+            }}
+          />
+        )}
 
-      {/* Swagger import modal */}
-      {swaggerServiceId !== null && (
-        <SwaggerImportModal
-          open={true}
-          serviceId={swaggerServiceId}
-          onClose={() => setSwaggerServiceId(null)}
-          onImported={() => {
-            message.success('接口导入成功')
-            setSwaggerServiceId(null)
-          }}
-        />
-      )}
+        {/* Swagger import modal */}
+        {swaggerServiceId !== null && (
+          <SwaggerImportModal
+            open={true}
+            serviceId={swaggerServiceId}
+            onClose={() => setSwaggerServiceId(null)}
+            onImported={() => {
+              message.success('接口导入成功')
+              setSwaggerServiceId(null)
+            }}
+          />
+        )}
+
+        {/* DDL import modal */}
+        {ddlServiceId !== null && (
+          <DdlImportModal
+            open={true}
+            serviceId={ddlServiceId}
+            onClose={() => setDdlServiceId(null)}
+            onImported={() => {
+              message.success('数据表导入成功')
+              setDdlServiceId(null)
+            }}
+          />
+        )}
+      </div>
     </div>
   )
 }
@@ -411,4 +547,46 @@ function removeNodeFromTree(nodes: TreeNodeData[], key: string): TreeNodeData[] 
       ...n,
       children: n.children ? removeNodeFromTree(n.children as TreeNodeData[], key) : undefined,
     }))
+}
+
+// 全局树样式
+const treeStyles = `
+.dam-asset-tree .ant-tree-list-holder-inner {
+  padding: 4px 0 !important;
+}
+
+.dam-asset-tree .ant-tree-treenode {
+  padding: 6px 0 !important;
+  margin: 0 !important;
+  line-height: 1.6;
+}
+
+.dam-asset-tree .ant-tree-node-content-wrapper {
+  height: auto !important;
+  padding: 4px 6px !important;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.dam-asset-tree .ant-tree-node-content-wrapper:hover {
+  background-color: rgba(59, 130, 246, 0.08) !important;
+}
+
+.dam-asset-tree .ant-tree-node-content-wrapper.ant-tree-node-selected {
+  background-color: rgba(59, 130, 246, 0.12) !important;
+}
+
+.dam-asset-tree .ant-tree-title {
+  word-break: break-word;
+  white-space: normal;
+  max-width: 100%;
+}
+`
+
+// 插入样式
+if (!document.getElementById('dam-asset-tree-styles')) {
+  const style = document.createElement('style')
+  style.id = 'dam-asset-tree-styles'
+  style.innerHTML = treeStyles
+  document.head.appendChild(style)
 }

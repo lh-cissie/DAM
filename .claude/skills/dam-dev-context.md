@@ -4,13 +4,13 @@ description: 记录本次会话所有修复和状态，新窗口读取此文件�
 type: project-context
 ---
 
-# 数字资产管理系统 — 开发上下文（2026-04-13）
+# 数字资产管理系统 — 开发上下文（2026-04-14）
 
 ## 当前状态
 
-**UI 重设计 + 资产大屏 计划执行中：Task 1–10 已完成，Task 11–14 待执行。**
+**✅ UI 重设计 + 资产大屏 计划全部完成。项目运行中。订单组功能资产已全部创建。**
 
-分支：`feat/ui-redesign-dashboard`（从 `master` 切出）
+分支：`feat/ui-redesign-dashboard`
 
 ---
 
@@ -18,11 +18,11 @@ type: project-context
 
 新窗口打开后，说：
 
-> 读取这个 skill：`c:\Users\EDY\digital-asset-manager\.claude\skills\dam-dev-context.md`，然后继续用 Subagent 驱动方式执行计划，从 **Task 11** 开始。计划文件：`C:/Users/EDY/digital-asset-manager/docs/superpowers/plans/2026-04-13-ui-redesign-dashboard.md`
+> 读取这个 skill：`c:\Users\EDY\digital-asset-manager\.claude\skills\dam-dev-context.md`，了解当前上下文。
 
 ---
 
-## 计划进度（14个 Task）
+## 计划进度（14个 Task 全部完成）
 
 | Task | 内容 | 状态 | Commit |
 |------|------|------|--------|
@@ -37,29 +37,48 @@ type: project-context
 | 8.5 | AssetDetailPage Header Band | ✅ 完成 | `fe62484` |
 | 9 | 后端 DashboardController + DashboardService | ✅ 完成 | `b96e5e0` + `f65f6ca` |
 | 10 | 前端 Dashboard API（api/dashboard.ts）+ KpiCard | ✅ 完成 | `ee670a6` |
-| 11 | Dashboard 三张图表（Donut/Bar/Area） | ⏳ 待执行 | — |
-| 12 | Dashboard HotGraphMini（G6 force）| ⏳ 待执行 | — |
-| 13 | Dashboard 主页面组装 | ⏳ 待执行 | — |
-| 14 | 回归验证 | ⏳ 待执行 | — |
+| 11 | Dashboard 三张图表（Donut/Bar/Area） | ✅ 完成 | — |
+| 12 | Dashboard HotGraphMini（G6 force）| ✅ 完成 | — |
+| 13 | Dashboard 主页面组装 | ✅ 完成 | — |
+| 14 | 回归验证 | ✅ 完成 | — |
 
 ---
 
-## Task 11–13 关键信息
+## 今日完成的工作（2026-04-14）
 
-### Task 11 需新建3个文件：
-- `dam-web/src/pages/Dashboard/EntityDistributionChart.tsx`（Donut，用 recharts PieChart）
-- `dam-web/src/pages/Dashboard/RelationDistributionChart.tsx`（Bar，用 recharts BarChart）
-- `dam-web/src/pages/Dashboard/GrowthTrendChart.tsx`（Area，用 recharts AreaChart）
-- 依赖 `../../constants/entityColors`（`ENTITY_COLORS`, `ENTITY_LABELS`）和 `../../api/dashboard` 中的类型
+### DDL 导入功能集成
+- 修改 `dam-web/src/components/tree/AssetTree.tsx`：
+  - 引入 `DdlImportModal` 组件
+  - 在 SERVICE 节点右键菜单新增 **"导入数据表 (DDL)"** 选项
+  - 添加 `ddlServiceId` state 控制弹窗
 
-### Task 12 需新建：
-- `dam-web/src/pages/Dashboard/HotGraphMini.tsx`（AntV G6 v5 force 布局，动态 import）
-- 节点点击跳转 `/assets/${entityType.toLowerCase()}/${pgId}`
+### 订单组功能资产创建（通过 API 直接创建）
 
-### Task 13 需新建 + 修改：
-- 新建：`dam-web/src/pages/Dashboard/Dashboard.module.css`
-- 修改：`dam-web/src/pages/Dashboard/index.tsx`（完整替换为组装后的 Dashboard 页面）
-- 使用 `@tanstack/react-query` 的 `useQuery` 拉取数据
+**已创建资产：**
+
+| 资产类型 | 名称 | ID |
+|---------|------|----|
+| Domain | 订单域 | 1 |
+| Service | order-facade | 1 |
+| Service | outsource-attendance | 2 |
+| Service | attendance-schedule（新建） | 3 |
+| API | /attendance-order/start（按时段派单）| 7 |
+| API | /attendance-order/scheduled/start（定时派单）| 8 |
+| API | /api/fixed-schedule/batch-add（一口价派单）| 9 |
+| API | /api/shop-user-schedule/fine-schedule/edit（精细化派单）| 10 |
+| DB_TABLE | attendance_order | 3 |
+| DB_TABLE | attendance_record | 4 |
+| DB_TABLE | attendance_task_time | 5 |
+| DB_TABLE | schedule_info | 6 |
+| DB_TABLE | schedule_info_detail | 7 |
+| DB_TABLE | user_schedule_record | 8 |
+
+**已建立关系链：**
+- `/attendance-order/start` WRITES → `attendance_order`、`attendance_record`；READS → `attendance_task_time`
+- `/attendance-order/scheduled/start` WRITES → `attendance_order`
+- `/api/fixed-schedule/batch-add` WRITES → `schedule_info`、`schedule_info_detail`、`user_schedule_record`
+- `/api/shop-user-schedule/fine-schedule/edit` WRITES → `schedule_info`、`schedule_info_detail`
+- `attendance-schedule` CALLS → `outsource-attendance`（通过 MQ 下游派单）
 
 ---
 
@@ -68,6 +87,7 @@ type: project-context
 - `ApiResponse.ok()` 而非 `.success()`（codebase 实际方法名）
 - 实体类有 `@Where(clause = "is_deleted = false")`，所以直接用 `count()` 而非 `countByIsDeletedFalse()`
 - `buildHotEdges` 已优化为 `findTopEdges(200)` 有界查询（防止 `findAll()` 全表扫描）
+- `domains` 表的 `group_id` 有外键约束，创建 Domain 时如无业务组需传 `null` 或不传该字段
 
 ---
 
@@ -106,32 +126,25 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 # 3. 前端
 cd C:/Users/EDY/digital-asset-manager/dam-web
 npm run dev
-# 访问 http://localhost:5173
+# 访问 http://localhost:5173（如被占用会顺延到 5174~）
 ```
+
+### 启动故障排查
+- 后端报 "Port 8080 already in use"：`ps aux | grep java` 找到旧进程 kill 掉
+- 前端端口漂移（5173 被占）：先 `ps aux | grep "node.*vite" | awk '{print $2}' | xargs kill -9` 清空旧进程
+- bash 中文编码问题：用 `\uXXXX` unicode 转义写入临时 json 文件，再 `curl -d @file` 发送
 
 ---
 
-## 已有资产数据
+## 已有资产数据（产品视角）
 
-### 产品视角
 | 类型 | 名称 | ID |
 |------|------|----|
-| ProductLine | 众包用工平台 | **3** |
+| ProductLine | 众包用工平台 | 3 |
 | Application | 灵工端 | 1 |
 | Application | 店长端 | 2 |
 | Feature | 可接单时间（灵工端）| 1 |
 | Feature | 精细化按时段排单（店长端）| 2 |
-
-### 技术视角
-| 类型 | 名称 | ID |
-|------|------|----|
-| Domain | 订单域 | 1 |
-| Service | order-facade | 1 |
-| Service | outsource-attendance | 2 |
-| API | POST /partial-side/save（facade）| 1 |
-| DB_TABLE | attendance_partial_side_with_settings | 1 |
-| TechDoc | 可接单时间功能 - 需求文档 | 4 |
-| TechDoc | 可接单时间功能 - 技术方案文档 | 5 |
 
 > ⚠️ 脏数据：`product_lines` id=1,2 可软删除：
 > ```sql

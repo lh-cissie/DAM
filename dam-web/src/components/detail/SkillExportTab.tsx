@@ -36,6 +36,9 @@ export default function SkillExportTab({ entityType, id, featureName }: Props) {
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set())
   const [generating, setGenerating] = useState(false)
 
+  // 仅 FEATURE 类型支持 Skill 导出
+  const isSupported = entityType === 'FEATURE'
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ['skill-collect', entityType, id],
     queryFn: () =>
@@ -44,6 +47,7 @@ export default function SkillExportTab({ entityType, id, featureName }: Props) {
           nodes: [{ entityType, id }],
         })
         .then(r => r.data),
+    enabled: isSupported,
   })
 
   const toggleItem = (itemId: string) => {
@@ -70,6 +74,15 @@ export default function SkillExportTab({ entityType, id, featureName }: Props) {
       }
       return next
     })
+  }
+
+  if (!isSupported) {
+    return (
+      <div style={{ padding: 48, textAlign: 'center', color: '#8c8c8c' }}>
+        <p>Skill 导出仅支持 Feature 类型资产</p>
+        <p style={{ fontSize: 12, marginTop: 8 }}>其他类型资产无法导出 Skill 文件</p>
+      </div>
+    )
   }
 
   if (isLoading) {
@@ -105,10 +118,6 @@ export default function SkillExportTab({ entityType, id, featureName }: Props) {
   }
 
   const handleGenerate = async () => {
-    if (entityType !== 'FEATURE') {
-      message.warning('仅支持对 Feature 类型资产生成 Skill 文件')
-      return
-    }
     setGenerating(true)
     try {
       const resp = await skillApi.generate(id, {
@@ -176,17 +185,15 @@ export default function SkillExportTab({ entityType, id, featureName }: Props) {
             已选 {checkedIds.size} 项
           </span>
         </span>
-        <Tooltip title={entityType !== 'FEATURE' ? '仅支持 Feature 类型资产' : undefined}>
-          <Button
-            type="primary"
-            icon={<DownloadOutlined />}
-            disabled={entityType !== 'FEATURE' || checkedIds.size === 0}
-            loading={generating}
-            onClick={handleGenerate}
-          >
-            生成 Skill 文件
-          </Button>
-        </Tooltip>
+        <Button
+          type="primary"
+          icon={<DownloadOutlined />}
+          disabled={checkedIds.size === 0}
+          loading={generating}
+          onClick={handleGenerate}
+        >
+          生成 Skill 文件
+        </Button>
       </div>
 
       <Collapse items={collapseItems} defaultActiveKey={data.layers.map(l => String(l.level))} />
