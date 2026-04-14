@@ -29,7 +29,7 @@ interface RequirementListProps {
   onChange: (requirements: Array<{ title: string; content: string }>) => void
 }
 
-function RequirementList({ requirements, onChange }: RequirementListProps) {
+export function RequirementList({ requirements, onChange }: RequirementListProps) {
   const handleAdd = () => {
     const newReq = { title: '', content: '' }
     onChange([...requirements, newReq])
@@ -68,6 +68,7 @@ function RequirementList({ requirements, onChange }: RequirementListProps) {
               <Button
                 type="text"
                 danger
+                data-testid={`delete-requirement-${idx}`}
                 icon={<CloseOutlined />}
                 onClick={() => handleDelete(idx)}
               />

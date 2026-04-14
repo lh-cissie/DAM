@@ -1,7 +1,7 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import RequirementList from '../FeatureCreateModal'
+import FeatureCreateModal, { RequirementList } from '../FeatureCreateModal'
 
 /**
  * Test wrapper component that manages RequirementList state
@@ -232,9 +232,8 @@ describe('RequirementList', () => {
         />
       )
 
-      // Get all delete buttons
-      const deleteButtons = screen.getAllByRole('button', { name: '' })
-      const deleteButton = deleteButtons[deleteButtons.length - 1] // Last button should be delete for last item
+      // Get delete button for second requirement using testid
+      const deleteButton = screen.getByTestId('delete-requirement-1')
 
       await user.click(deleteButton)
 
@@ -261,10 +260,9 @@ describe('RequirementList', () => {
         />
       )
 
-      // Find and click delete button for second requirement
-      const deleteButtons = screen.getAllByRole('button', { name: '' })
-      // Assuming delete buttons are the small icon buttons
-      await user.click(deleteButtons[1])
+      // Find and click delete button for second requirement using testid
+      const deleteButton = screen.getByTestId('delete-requirement-1')
+      await user.click(deleteButton)
 
       // Verify onChange was called with middle requirement removed
       expect(handleChange).toHaveBeenCalledWith([
@@ -286,7 +284,7 @@ describe('RequirementList', () => {
         />
       )
 
-      const deleteButton = screen.getByRole('button', { name: '' })
+      const deleteButton = screen.getByTestId('delete-requirement-0')
       await user.click(deleteButton)
 
       // Verify onChange was called with empty array
@@ -312,7 +310,7 @@ describe('RequirementList', () => {
         />
       )
 
-      const deleteButton = screen.getByRole('button', { name: '' })
+      const deleteButton = screen.getByTestId('delete-requirement-0')
       await user.click(deleteButton)
 
       // Verify empty state is shown
