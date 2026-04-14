@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Modal, Button, message, Spin } from 'antd'
+import { Modal, Button, Input, message, Spin } from 'antd'
+import { CloseOutlined } from '@ant-design/icons'
 import type { Feature } from '../../types'
 import { createFeature } from '../../api/assets'
 
@@ -21,6 +22,64 @@ interface FormState {
   apiIds: number[]
   serviceIds: number[]
   dbTableIds: number[]
+}
+
+interface RequirementListProps {
+  requirements: Array<{ title: string; content: string }>
+  onChange: (requirements: Array<{ title: string; content: string }>) => void
+}
+
+function RequirementList({ requirements, onChange }: RequirementListProps) {
+  const handleAdd = () => {
+    const newReq = { title: '', content: '' }
+    onChange([...requirements, newReq])
+  }
+
+  const handleTitleChange = (index: number, newTitle: string) => {
+    const updated = requirements.map((req, i) =>
+      i === index ? { ...req, title: newTitle } : req
+    )
+    onChange(updated)
+  }
+
+  const handleDelete = (index: number) => {
+    onChange(requirements.filter((_, i) => i !== index))
+  }
+
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 8 }}>
+        <span style={{ fontWeight: 600 }}>需求列表</span>
+      </div>
+      {requirements.length === 0 ? (
+        <div style={{ color: '#8c8c8c', fontSize: 13, marginBottom: 8 }}>
+          暂无需求，点击下方按钮添加
+        </div>
+      ) : (
+        <div style={{ marginBottom: 12 }}>
+          {requirements.map((req, idx) => (
+            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <Input
+                placeholder="需求标题"
+                value={req.title}
+                onChange={(e) => handleTitleChange(idx, e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <Button
+                type="text"
+                danger
+                icon={<CloseOutlined />}
+                onClick={() => handleDelete(idx)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      <Button type="dashed" onClick={handleAdd} block>
+        + 添加需求
+      </Button>
+    </div>
+  )
 }
 
 export default function FeatureCreateModal({
@@ -90,10 +149,10 @@ export default function FeatureCreateModal({
     >
       <Spin spinning={isLoading}>
         <div style={{ padding: '20px 0' }}>
-          {/* Framework placeholder - actual form fields will be added in subsequent tasks */}
-          <div style={{ color: '#8c8c8c', fontSize: 14 }}>
-            表单框架已准备就绪，等待子组件集成
-          </div>
+          <RequirementList
+            requirements={formState.requirements}
+            onChange={(reqs) => setFormState(prev => ({ ...prev, requirements: reqs }))}
+          />
         </div>
       </Spin>
     </Modal>
