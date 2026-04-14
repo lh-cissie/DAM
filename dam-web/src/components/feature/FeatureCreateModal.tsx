@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { Modal, Button, message, Spin } from 'antd'
-import { useMutation } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
-import type { Feature, Requirement, AssetRelation } from '../../types'
-import { createFeature, createRequirement, createRelation } from '../../api/assets'
+import type { Feature } from '../../types'
+import { createFeature } from '../../api/assets'
 
 interface Props {
   open: boolean
@@ -31,7 +29,6 @@ export default function FeatureCreateModal({
   onClose,
   onCreated,
 }: Props) {
-  const navigate = useNavigate()
   const [formState, setFormState] = useState<FormState>({
     name: '',
     description: '',
@@ -43,20 +40,7 @@ export default function FeatureCreateModal({
   })
   const [isLoading, setIsLoading] = useState(false)
 
-  const createFeatureMutation = useMutation({
-    mutationFn: async (featureData: Partial<Feature>) =>
-      createFeature(featureData),
-    onSuccess: (feature) => {
-      message.success('Feature 创建成功')
-      if (onCreated) {
-        onCreated(feature.id!)
-      }
-      resetModal()
-    },
-    onError: () => {
-      message.error('Feature 创建失败')
-    },
-  })
+  // TODO: useMutation 将在 Task 7 实现提交逻辑时使用
 
   const resetModal = () => {
     setFormState({
@@ -88,7 +72,7 @@ export default function FeatureCreateModal({
       key="submit"
       type="primary"
       onClick={handleSubmit}
-      loading={isLoading || createFeatureMutation.isPending}
+      loading={isLoading}
     >
       创建
     </Button>,
