@@ -7,39 +7,39 @@ import { createFeature, createRequirement, createRelation } from '../../api/asse
 
 interface Props {
   open: boolean
-  applicationId: number
+  defaultApplicationId?: number
   onClose: () => void
-  onCreated?: (feature: Feature) => void
+  onCreated: (featureId: number) => void
 }
 
 interface FormState {
-  featureName: string
-  featureDescription: string
+  name: string
+  description: string
+  applicationId?: number
   requirements: Array<{
-    tempId: string
     title: string
     content: string
-    sourceUrl?: string
   }>
-  assetRelations: Array<{
-    targetType: string
-    targetId: number
-    relationType: string
-  }>
+  apiIds: number[]
+  serviceIds: number[]
+  dbTableIds: number[]
 }
 
 export default function FeatureCreateModal({
   open,
-  applicationId,
+  defaultApplicationId,
   onClose,
   onCreated,
 }: Props) {
   const navigate = useNavigate()
   const [formState, setFormState] = useState<FormState>({
-    featureName: '',
-    featureDescription: '',
+    name: '',
+    description: '',
+    applicationId: defaultApplicationId,
     requirements: [],
-    assetRelations: [],
+    apiIds: [],
+    serviceIds: [],
+    dbTableIds: [],
   })
   const [isLoading, setIsLoading] = useState(false)
 
@@ -49,7 +49,7 @@ export default function FeatureCreateModal({
     onSuccess: (feature) => {
       message.success('Feature 创建成功')
       if (onCreated) {
-        onCreated(feature)
+        onCreated(feature.id!)
       }
       resetModal()
     },
@@ -60,10 +60,13 @@ export default function FeatureCreateModal({
 
   const resetModal = () => {
     setFormState({
-      featureName: '',
-      featureDescription: '',
+      name: '',
+      description: '',
+      applicationId: defaultApplicationId,
       requirements: [],
-      assetRelations: [],
+      apiIds: [],
+      serviceIds: [],
+      dbTableIds: [],
     })
     setIsLoading(false)
     onClose()
@@ -73,33 +76,8 @@ export default function FeatureCreateModal({
     resetModal()
   }
 
-  const handleSubmit = async () => {
-    if (!formState.featureName.trim()) {
-      message.warning('请输入 Feature 名称')
-      return
-    }
-
-    setIsLoading(true)
-
-    try {
-      const featureData: Partial<Feature> = {
-        applicationId,
-        name: formState.featureName,
-        description: formState.featureDescription,
-      }
-
-      const createdFeature = await createFeature(featureData)
-      message.success('Feature 创建成功')
-
-      if (onCreated) {
-        onCreated(createdFeature)
-      }
-
-      resetModal()
-    } catch (error) {
-      message.error('Feature 创建失败，请重试')
-      setIsLoading(false)
-    }
+  const handleSubmit = () => {
+    // TODO: Implement submission logic in Task 7
   }
 
   const footerButtons = [
@@ -122,7 +100,7 @@ export default function FeatureCreateModal({
       open={open}
       onCancel={handleClose}
       footer={footerButtons}
-      width={800}
+      width={640}
       destroyOnClose
       centered
     >
