@@ -2,7 +2,8 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { Modal, Button, Input, message, Spin, Select, Divider } from 'antd'
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import type { Feature, EntityType } from '../../types'
-import { createFeature, search } from '../../api/assets'
+import { createFeature, search, createRequirement, createRelation } from '../../api/assets'
+import * as assetsApi from '../../api/assets'
 import { ApiCreateForm, ServiceCreateForm, DbTableCreateForm } from './InlineCreateForms'
 
 interface Props {
@@ -250,8 +251,102 @@ export default function FeatureCreateModal({
     resetModal()
   }
 
-  const handleSubmit = () => {
-    // TODO: Implement submission logic in Task 7
+  const handleSubmit = async () => {
+    // 步骤 1: 校验
+    if (!formState.name.trim()) {
+      message.error('请输入功能名称')
+      return
+    }
+
+    try {
+      setIsLoading(true)
+
+      // 步骤 2: 创建 Feature
+      const newFeature = await createFeature({
+        name: formState.name,
+        description: formState.description || undefined,
+        applicationId: formState.applicationId,
+      })
+
+      const featureId = newFeature.id
+
+      // 步骤 3: 并行创建需求和关联关系
+      const requirementPromises = formState.requirements.map(req =>
+        assetsApi.createRequirement({
+          featureId,
+          title: req.title,
+          content: req.content,
+        })
+      )
+
+      const relationPromises: Promise<any>[] = []
+
+      // 添加 API 关联
+      formState.apiIds.forEach(apiId => {
+        relationPromises.push(
+          assetsApi.createRelation({
+            sourceType: 'FEATURE',
+            sourceId: featureId,
+            relationType: 'DESCRIBES',
+            targetType: 'API',
+            targetId: apiId,
+          })
+        )
+      })
+
+      // 添加 SERVICE 关联
+      formState.serviceIds.forEach(serviceId => {
+        relationPromises.push(
+          assetsApi.createRelation({
+            sourceType: 'FEATURE',
+            sourceId: featureId,
+            relationType: 'DESCRIBES',
+            targetType: 'SERVICE',
+            targetId: serviceId,
+          })
+        )
+      })
+
+      // 添加 DB_TABLE 关联
+      formState.dbTableIds.forEach(tableId => {
+        relationPromises.push(
+          assetsApi.createRelation({
+            sourceType: 'FEATURE',
+            sourceId: featureId,
+            relationType: 'DESCRIBES',
+            targetType: 'DB_TABLE',
+            targetId: tableId,
+          })
+        )
+      })
+
+      const allPromises = [...requirementPromises, ...relationPromises]
+
+      if (allPromises.length === 0) {
+        // 没有需求和关联，直接成功
+        message.success('功能创建成功')
+        resetModal()
+        onCreated(featureId)
+        return
+      }
+
+      const results = await Promise.allSettled(allPromises)
+      const failedCount = results.filter(r => r.status === 'rejected').length
+
+      if (failedCount === 0) {
+        message.success('功能创建成功')
+      } else {
+        message.warning(`功能已创建，${failedCount} 条关联未能保存，可在详情页补充`)
+      }
+
+      resetModal()
+      onCreated(featureId)
+    } catch (error) {
+      console.error('Feature creation failed:', error)
+      message.error('功能创建失败')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleCreateInline = (type: 'API' | 'SERVICE' | 'DB_TABLE') => {
