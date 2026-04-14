@@ -3,6 +3,7 @@ import { Modal, Button, Input, message, Spin, Select, Divider } from 'antd'
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import type { Feature, EntityType } from '../../types'
 import { createFeature, search } from '../../api/assets'
+import { ApiCreateForm, ServiceCreateForm, DbTableCreateForm } from './InlineCreateForms'
 
 interface Props {
   open: boolean
@@ -228,7 +229,8 @@ export default function FeatureCreateModal({
   })
   const [isLoading, setIsLoading] = useState(false)
 
-  // TODO: useMutation 将在 Task 7 实现提交逻辑时使用
+  // 内联创建表单状态
+  const [inlineCreateType, setInlineCreateType] = useState<'API' | 'SERVICE' | 'DB_TABLE' | null>(null)
 
   const resetModal = () => {
     setFormState({
@@ -253,8 +255,31 @@ export default function FeatureCreateModal({
   }
 
   const handleCreateInline = (type: 'API' | 'SERVICE' | 'DB_TABLE') => {
-    // TODO: Task 4-6 will implement inline create form
-    console.log('Open inline create form for:', type)
+    setInlineCreateType(type)
+  }
+
+  const handleInlineCreated = (id: number) => {
+    if (inlineCreateType === 'API') {
+      setFormState(prev => ({
+        ...prev,
+        apiIds: [...prev.apiIds, id],
+      }))
+    } else if (inlineCreateType === 'SERVICE') {
+      setFormState(prev => ({
+        ...prev,
+        serviceIds: [...prev.serviceIds, id],
+      }))
+    } else if (inlineCreateType === 'DB_TABLE') {
+      setFormState(prev => ({
+        ...prev,
+        dbTableIds: [...prev.dbTableIds, id],
+      }))
+    }
+    setInlineCreateType(null)
+  }
+
+  const handleCloseInline = () => {
+    setInlineCreateType(null)
   }
 
   const footerButtons = [
@@ -272,71 +297,90 @@ export default function FeatureCreateModal({
   ]
 
   return (
-    <Modal
-      title="创建 Feature"
-      open={open}
-      onCancel={handleClose}
-      footer={footerButtons}
-      width={640}
-      destroyOnClose
-      centered
-    >
-      <Spin spinning={isLoading}>
-        <div style={{ padding: '20px 0' }}>
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ marginBottom: 8 }}>
-              <span style={{ fontWeight: 600 }}>功能名称</span>
-              <span style={{ color: 'red' }}> *</span>
+    <>
+      <Modal
+        title="创建 Feature"
+        open={open}
+        onCancel={handleClose}
+        footer={footerButtons}
+        width={640}
+        destroyOnClose
+        centered
+      >
+        <Spin spinning={isLoading}>
+          <div style={{ padding: '20px 0' }}>
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ marginBottom: 8 }}>
+                <span style={{ fontWeight: 600 }}>功能名称</span>
+                <span style={{ color: 'red' }}> *</span>
+              </div>
+              <Input
+                placeholder="输入功能名称"
+                value={formState.name}
+                onChange={(e) => setFormState(prev => ({ ...prev, name: e.target.value }))}
+              />
             </div>
-            <Input
-              placeholder="输入功能名称"
-              value={formState.name}
-              onChange={(e) => setFormState(prev => ({ ...prev, name: e.target.value }))}
+
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ marginBottom: 8 }}>
+                <span style={{ fontWeight: 600 }}>描述</span>
+              </div>
+              <Input.TextArea
+                placeholder="输入功能描述（可选）"
+                value={formState.description}
+                onChange={(e) => setFormState(prev => ({ ...prev, description: e.target.value }))}
+                rows={3}
+              />
+            </div>
+
+            <RequirementList
+              requirements={formState.requirements}
+              onChange={(reqs) => setFormState(prev => ({ ...prev, requirements: reqs }))}
+            />
+
+            <AssetSelectWithCreate
+              label="关联接口"
+              entityType="API"
+              selectedIds={formState.apiIds}
+              onChange={(ids) => setFormState(prev => ({ ...prev, apiIds: ids }))}
+              onCreateInline={handleCreateInline}
+            />
+
+            <AssetSelectWithCreate
+              label="关联服务"
+              entityType="SERVICE"
+              selectedIds={formState.serviceIds}
+              onChange={(ids) => setFormState(prev => ({ ...prev, serviceIds: ids }))}
+              onCreateInline={handleCreateInline}
+            />
+
+            <AssetSelectWithCreate
+              label="关联数据表"
+              entityType="DB_TABLE"
+              selectedIds={formState.dbTableIds}
+              onChange={(ids) => setFormState(prev => ({ ...prev, dbTableIds: ids }))}
+              onCreateInline={handleCreateInline}
             />
           </div>
+        </Spin>
+      </Modal>
 
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ marginBottom: 8 }}>
-              <span style={{ fontWeight: 600 }}>描述</span>
-            </div>
-            <Input.TextArea
-              placeholder="输入功能描述（可选）"
-              value={formState.description}
-              onChange={(e) => setFormState(prev => ({ ...prev, description: e.target.value }))}
-              rows={3}
-            />
-          </div>
-
-          <RequirementList
-            requirements={formState.requirements}
-            onChange={(reqs) => setFormState(prev => ({ ...prev, requirements: reqs }))}
-          />
-
-          <AssetSelectWithCreate
-            label="关联接口"
-            entityType="API"
-            selectedIds={formState.apiIds}
-            onChange={(ids) => setFormState(prev => ({ ...prev, apiIds: ids }))}
-            onCreateInline={handleCreateInline}
-          />
-
-          <AssetSelectWithCreate
-            label="关联服务"
-            entityType="SERVICE"
-            selectedIds={formState.serviceIds}
-            onChange={(ids) => setFormState(prev => ({ ...prev, serviceIds: ids }))}
-            onCreateInline={handleCreateInline}
-          />
-
-          <AssetSelectWithCreate
-            label="关联数据表"
-            entityType="DB_TABLE"
-            selectedIds={formState.dbTableIds}
-            onChange={(ids) => setFormState(prev => ({ ...prev, dbTableIds: ids }))}
-            onCreateInline={handleCreateInline}
-          />
-        </div>
-      </Spin>
-    </Modal>
+      {/* 内联创建表单 */}
+      <ApiCreateForm
+        open={inlineCreateType === 'API'}
+        onClose={handleCloseInline}
+        onCreated={handleInlineCreated}
+      />
+      <ServiceCreateForm
+        open={inlineCreateType === 'SERVICE'}
+        onClose={handleCloseInline}
+        onCreated={handleInlineCreated}
+      />
+      <DbTableCreateForm
+        open={inlineCreateType === 'DB_TABLE'}
+        onClose={handleCloseInline}
+        onCreated={handleInlineCreated}
+      />
+    </>
   )
 }
