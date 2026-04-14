@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { Modal, Button, Input, message, Spin } from 'antd'
-import { CloseOutlined } from '@ant-design/icons'
-import type { Feature } from '../../types'
-import { createFeature } from '../../api/assets'
+import { useState, useRef, useCallback, useEffect } from 'react'
+import { Modal, Button, Input, message, Spin, Select, Divider } from 'antd'
+import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
+import type { Feature, EntityType } from '../../types'
+import { createFeature, search } from '../../api/assets'
 
 interface Props {
   open: boolean
@@ -27,6 +27,20 @@ interface FormState {
 interface RequirementListProps {
   requirements: Array<{ title: string; content: string }>
   onChange: (requirements: Array<{ title: string; content: string }>) => void
+}
+
+interface AssetSelectWithCreateProps {
+  label: string
+  entityType: 'API' | 'SERVICE' | 'DB_TABLE'
+  selectedIds: number[]
+  onChange: (ids: number[]) => void
+  onCreateInline?: (type: 'API' | 'SERVICE' | 'DB_TABLE') => void
+}
+
+interface SearchResult {
+  entityType: EntityType
+  id: number
+  name: string
 }
 
 export function RequirementList({ requirements, onChange }: RequirementListProps) {
@@ -83,6 +97,120 @@ export function RequirementList({ requirements, onChange }: RequirementListProps
   )
 }
 
+export function AssetSelectWithCreate({
+  label,
+  entityType,
+  selectedIds,
+  onChange,
+  onCreateInline,
+}: AssetSelectWithCreateProps) {
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const getAssetTypeLabel = (type: 'API' | 'SERVICE' | 'DB_TABLE'): string => {
+    switch (type) {
+      case 'API':
+        return '接口'
+      case 'SERVICE':
+        return '服务'
+      case 'DB_TABLE':
+        return '数据表'
+      default:
+        return '资产'
+    }
+  }
+
+  const handleSearch = useCallback((query: string) => {
+    // Clear previous timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+
+    // Don't search for empty query
+    if (!query.trim()) {
+      setSearchResults([])
+      setIsSearching(false)
+      return
+    }
+
+    // Set 300ms debounce
+    setIsSearching(true)
+    searchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const result = await search(query)
+        // Filter results by entityType
+        const filtered = result.results.filter(r => r.entityType === entityType)
+        setSearchResults(filtered)
+      } catch (error) {
+        console.error('Search failed:', error)
+        setSearchResults([])
+      } finally {
+        setIsSearching(false)
+      }
+    }, 300)
+  }, [entityType])
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  const selectOptions = searchResults
+    .filter(r => !selectedIds.includes(r.id))
+    .map(r => ({
+      label: r.name,
+      value: r.id,
+    }))
+
+  const handleDropdownRender = (menu: React.ReactNode) => (
+    <div>
+      {menu}
+      <Divider style={{ margin: '8px 0' }} />
+      <Button
+        type="text"
+        block
+        onClick={() => {
+          if (onCreateInline) {
+            onCreateInline(entityType)
+          }
+        }}
+        icon={<PlusOutlined />}
+        style={{ textAlign: 'left' }}
+        data-testid={`create-inline-${entityType.toLowerCase()}`}
+      >
+        新建{getAssetTypeLabel(entityType)}
+      </Button>
+    </div>
+  )
+
+  return (
+    <div style={{ marginBottom: 16 }} data-testid={`asset-select-${entityType.toLowerCase()}`}>
+      <div style={{ marginBottom: 8 }}>
+        <span style={{ fontWeight: 600 }}>{label}</span>
+      </div>
+      <Select
+        mode="multiple"
+        placeholder={`选择已有${getAssetTypeLabel(entityType)}或新建`}
+        value={selectedIds}
+        onChange={onChange}
+        onSearch={handleSearch}
+        options={selectOptions}
+        loading={isSearching}
+        filterOption={false}
+        notFoundContent={isSearching ? '搜索中...' : '暂无结果'}
+        dropdownRender={handleDropdownRender}
+        style={{ width: '100%' }}
+        data-testid={`asset-select-input-${entityType.toLowerCase()}`}
+      />
+    </div>
+  )
+}
+
 export default function FeatureCreateModal({
   open,
   defaultApplicationId,
@@ -124,6 +252,11 @@ export default function FeatureCreateModal({
     // TODO: Implement submission logic in Task 7
   }
 
+  const handleCreateInline = (type: 'API' | 'SERVICE' | 'DB_TABLE') => {
+    // TODO: Task 4-6 will implement inline create form
+    console.log('Open inline create form for:', type)
+  }
+
   const footerButtons = [
     <Button key="cancel" onClick={handleClose} disabled={isLoading}>
       取消
@@ -150,9 +283,57 @@ export default function FeatureCreateModal({
     >
       <Spin spinning={isLoading}>
         <div style={{ padding: '20px 0' }}>
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 8 }}>
+              <span style={{ fontWeight: 600 }}>功能名称</span>
+              <span style={{ color: 'red' }}> *</span>
+            </div>
+            <Input
+              placeholder="输入功能名称"
+              value={formState.name}
+              onChange={(e) => setFormState(prev => ({ ...prev, name: e.target.value }))}
+            />
+          </div>
+
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 8 }}>
+              <span style={{ fontWeight: 600 }}>描述</span>
+            </div>
+            <Input.TextArea
+              placeholder="输入功能描述（可选）"
+              value={formState.description}
+              onChange={(e) => setFormState(prev => ({ ...prev, description: e.target.value }))}
+              rows={3}
+            />
+          </div>
+
           <RequirementList
             requirements={formState.requirements}
             onChange={(reqs) => setFormState(prev => ({ ...prev, requirements: reqs }))}
+          />
+
+          <AssetSelectWithCreate
+            label="关联接口"
+            entityType="API"
+            selectedIds={formState.apiIds}
+            onChange={(ids) => setFormState(prev => ({ ...prev, apiIds: ids }))}
+            onCreateInline={handleCreateInline}
+          />
+
+          <AssetSelectWithCreate
+            label="关联服务"
+            entityType="SERVICE"
+            selectedIds={formState.serviceIds}
+            onChange={(ids) => setFormState(prev => ({ ...prev, serviceIds: ids }))}
+            onCreateInline={handleCreateInline}
+          />
+
+          <AssetSelectWithCreate
+            label="关联数据表"
+            entityType="DB_TABLE"
+            selectedIds={formState.dbTableIds}
+            onChange={(ids) => setFormState(prev => ({ ...prev, dbTableIds: ids }))}
+            onCreateInline={handleCreateInline}
           />
         </div>
       </Spin>

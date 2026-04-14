@@ -205,7 +205,7 @@ const GraphCanvas = forwardRef<GraphCanvasHandle, Props>(
         for (const entry of entries) {
           const { width: w, height: h } = entry.contentRect
           if (w > 0 && h > 0) {
-            graph.setSize([w, h])
+            graph.setSize(w, h)
           }
         }
       })

@@ -48,9 +48,9 @@ const SkillExportPage: React.FC = () => {
     if (!selectedFeatureId || !preview) return
     try {
       const resp = await skillApi.generate(selectedFeatureId, {
-        apiIds: preview.layer1.apis.filter(a => a.included).map(a => a.id),
-        tableIds: preview.layer2.tables.filter(t => t.included).map(t => t.id),
-        serviceIds: preview.layer2.services.filter(s => s.included).map(s => s.id),
+        includedApiIds: preview.layer1.apis.filter(a => a.included).map(a => a.id),
+        includedTableIds: preview.layer2.tables.filter(t => t.included).map(t => t.id),
+        includedServiceIds: preview.layer2.services.filter(s => s.included).map(s => s.id),
       })
       downloadBlob(resp.data as Blob, `${preview.feature.name}-skill.md`)
     } catch {
