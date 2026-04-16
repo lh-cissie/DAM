@@ -108,6 +108,13 @@
             <version>2.3.0</version>
         </dependency>
 
+        <!-- Swagger / OpenAPI 规范解析 -->
+        <dependency>
+            <groupId>io.swagger.parser.v3</groupId>
+            <artifactId>swagger-parser</artifactId>
+            <version>2.1.22</version>
+        </dependency>
+
         <!-- HTTP Client (for Feishu API calls) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

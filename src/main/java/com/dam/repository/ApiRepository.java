@@ -14,4 +14,5 @@ public interface ApiRepository extends JpaRepository<Api, Long> {
     Page<Api> findByNameOrPathContainingIgnoreCase(String name, Pageable pageable);
     List<Api> findByServiceId(Long serviceId);
     Optional<Api> findByHttpMethodIgnoreCaseAndPath(String httpMethod, String path);
+    Optional<Api> findByServiceIdAndHttpMethodIgnoreCaseAndPath(Long serviceId, String httpMethod, String path);
 }
