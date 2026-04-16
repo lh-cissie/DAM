@@ -41,6 +41,9 @@ public class AssetRelation {
     @Column(columnDefinition = "TEXT")
     private String note;
 
+    @Column(columnDefinition = "TEXT")
+    private String description;   // 新增：DEPENDS_ON 关系说明文字
+
     @Column(name = "created_by")
     private Long createdBy;
 
