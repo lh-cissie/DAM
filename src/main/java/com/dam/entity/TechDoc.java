@@ -1,6 +1,5 @@
 package com.dam.entity;
 
-import com.dam.entity.enums.DocType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Where;
@@ -19,16 +18,18 @@ public class TechDoc extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 256)
+    @Column(length = 200)
     private String title;
+
+    @Column(name = "doc_url", length = 500)
+    private String docUrl;
 
     @Column(columnDefinition = "TEXT")
     private String content;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "doc_type", length = 32)
-    private DocType docType;
+    @Column(name = "feature_id")
+    private Long featureId;
 
-    @Column(name = "group_id")
-    private Long groupId;
+    @Column(name = "service_id")
+    private Long serviceId;
 }

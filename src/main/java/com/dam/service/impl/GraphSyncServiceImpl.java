@@ -40,6 +40,8 @@ public class GraphSyncServiceImpl implements GraphSyncService {
     private final TechDocRepository techDocRepository;
     private final CodePathRepository codePathRepository;
     private final AssetRelationRepository assetRelationRepository;
+    private final FeatureGroupRepository featureGroupRepository;
+    private final DocumentRepository documentRepository;
 
     @Override
     public void syncNode(EntityType type, Long pgId) {
@@ -244,6 +246,23 @@ public class GraphSyncServiceImpl implements GraphSyncService {
                             .groupId(e.getGroupId())
                             .build())
                     .orElse(null);
+            case FEATURE_GROUP -> featureGroupRepository.findById(pgId)
+                    .map(e -> AssetNode.builder()
+                            .nodeId(type.name() + "_" + pgId)
+                            .pgId(pgId)
+                            .entityType(type.name())
+                            .name(e.getName())
+                            .summary(truncate(e.getDescription(), 100))
+                            .build())
+                    .orElse(null);
+            case DOCUMENT -> documentRepository.findById(pgId)
+                    .map(e -> AssetNode.builder()
+                            .nodeId(type.name() + "_" + pgId)
+                            .pgId(pgId)
+                            .entityType(type.name())
+                            .name(e.getTitle())
+                            .build())
+                    .orElse(null);
             case TECH_DOC -> techDocRepository.findById(pgId)
                     .map(e -> AssetNode.builder()
                             .nodeId(type.name() + "_" + pgId)
@@ -251,7 +270,6 @@ public class GraphSyncServiceImpl implements GraphSyncService {
                             .entityType(type.name())
                             .name(e.getTitle())
                             .summary(truncate(e.getContent(), 100))
-                            .groupId(e.getGroupId())
                             .build())
                     .orElse(null);
             case CODE_PATH -> codePathRepository.findById(pgId)

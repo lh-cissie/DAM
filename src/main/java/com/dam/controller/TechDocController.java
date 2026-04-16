@@ -20,7 +20,17 @@ public class TechDocController {
     private final TechDocService service;
 
     @GetMapping
-    public ApiResponse<Page<TechDoc>> list(@RequestParam(required = false) String q, Pageable pageable) {
+    public ApiResponse<?> list(
+            @RequestParam(required = false) Long featureId,
+            @RequestParam(required = false) Long serviceId,
+            @RequestParam(required = false) String q,
+            Pageable pageable) {
+        if (featureId != null) {
+            return ApiResponse.ok(service.listByFeature(featureId));
+        }
+        if (serviceId != null) {
+            return ApiResponse.ok(service.listByService(serviceId));
+        }
         return ApiResponse.ok(service.list(q, pageable));
     }
 

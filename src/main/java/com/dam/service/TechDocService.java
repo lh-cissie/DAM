@@ -11,18 +11,26 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class TechDocService {
     private final TechDocRepository repository;
-    private final PermissionService permissionService;
     private final OperationLogService logService;
     private final ApplicationEventPublisher eventPublisher;
 
     public Page<TechDoc> list(String q, Pageable pageable) {
         if (StringUtils.hasText(q)) return repository.findByTitleContainingIgnoreCase(q, pageable);
         return repository.findAll(pageable);
+    }
+
+    public List<TechDoc> listByFeature(Long featureId) {
+        return repository.findByFeatureId(featureId);
+    }
+
+    public List<TechDoc> listByService(Long serviceId) {
+        return repository.findByServiceId(serviceId);
     }
 
     public TechDoc get(Long id) {
@@ -38,11 +46,11 @@ public class TechDocService {
 
     public TechDoc update(Long id, TechDoc patch, Long userId) {
         TechDoc existing = get(id);
-        checkEdit(userId, existing.getGroupId());
         if (StringUtils.hasText(patch.getTitle())) existing.setTitle(patch.getTitle());
-        if (patch.getGroupId() != null) existing.setGroupId(patch.getGroupId());
-        if (patch.getContent() != null) existing.setContent(patch.getContent());
-        if (patch.getDocType() != null) existing.setDocType(patch.getDocType());
+        if (patch.getDocUrl() != null)    existing.setDocUrl(patch.getDocUrl());
+        if (patch.getContent() != null)   existing.setContent(patch.getContent());
+        if (patch.getFeatureId() != null) existing.setFeatureId(patch.getFeatureId());
+        if (patch.getServiceId() != null) existing.setServiceId(patch.getServiceId());
         TechDoc saved = repository.save(existing);
         logService.log(userId, "UPDATE", "TECH_DOC", saved.getId(), saved.getTitle());
         eventPublisher.publishEvent(new AssetChangedEvent(EntityType.TECH_DOC, saved.getId(), "UPDATE"));
@@ -51,23 +59,9 @@ public class TechDocService {
 
     public void delete(Long id, Long userId) {
         TechDoc existing = get(id);
-        checkDelete(userId, existing.getGroupId());
         existing.setIsDeleted(true);
         repository.save(existing);
         logService.log(userId, "DELETE", "TECH_DOC", id, existing.getTitle());
         eventPublisher.publishEvent(new AssetChangedEvent(EntityType.TECH_DOC, id, "DELETE"));
     }
-
-    private void checkEdit(Long userId, Long groupId) {
-        if (groupId != null && !permissionService.canEdit(userId, groupId)) {
-            throw new org.springframework.security.access.AccessDeniedException("Edit permission required");
-        }
-    }
-
-    private void checkDelete(Long userId, Long groupId) {
-        if (groupId != null && !permissionService.canDelete(userId, groupId)) {
-            throw new org.springframework.security.access.AccessDeniedException("MAINTAINER permission required");
-        }
-    }
 }
-
