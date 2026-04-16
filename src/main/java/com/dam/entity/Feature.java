@@ -28,5 +28,8 @@ public class Feature extends BaseEntity {
     private String description;
 
     @Column(name = "group_id")
-    private Long groupId;
+    private Long groupId;  // 保留：FK → business_groups（租户隔离）
+
+    @Column(name = "feature_group_id")
+    private Long featureGroupId;  // 新增：FK → feature_groups（功能分组）
 }
