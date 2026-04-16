@@ -3,9 +3,11 @@ import type {
   PageResult,
   ProductLine,
   Application,
+  FeatureGroup,
   Feature,
   PageAsset,
   Requirement,
+  Document,
   Domain,
   ServiceAsset,
   ApiAsset,
@@ -15,6 +17,9 @@ import type {
   AssetRelation,
   SubgraphResult,
   EntityType,
+  SwaggerPreviewResponse,
+  SwaggerConfirmRequest,
+  SwaggerConfirmResponse,
 } from '../types'
 
 // ---- Product Lines ----
@@ -216,3 +221,49 @@ export const search = (q: string) =>
 // ---- Subgraph ----
 export const getSubgraph = (type: EntityType, id: number) =>
   http.get<SubgraphResult>('/api/v1/graph/subgraph', { params: { type, id } }).then(r => r.data)
+
+// ---- FeatureGroups ----
+export const listFeatureGroups = (params?: { applicationId?: number; q?: string }) =>
+  http.get<FeatureGroup[]>('/api/v1/feature-groups', { params }).then(r => r.data)
+
+export const getFeatureGroup = (id: number) =>
+  http.get<FeatureGroup>(`/api/v1/feature-groups/${id}`).then(r => r.data)
+
+export const createFeatureGroup = (data: Partial<FeatureGroup>) =>
+  http.post<FeatureGroup>('/api/v1/feature-groups', data).then(r => r.data)
+
+export const updateFeatureGroup = (id: number, data: Partial<FeatureGroup>) =>
+  http.put<FeatureGroup>(`/api/v1/feature-groups/${id}`, data).then(r => r.data)
+
+export const deleteFeatureGroup = (id: number) =>
+  http.delete(`/api/v1/feature-groups/${id}`).then(() => undefined)
+
+// ---- Documents ----
+export const listDocuments = (featureId: number) =>
+  http.get<Document[]>('/api/v1/documents', { params: { featureId } }).then(r => r.data)
+
+export const createDocument = (data: Partial<Document>) =>
+  http.post<Document>('/api/v1/documents', data).then(r => r.data)
+
+export const updateDocument = (id: number, data: Partial<Document>) =>
+  http.put<Document>(`/api/v1/documents/${id}`, data).then(r => r.data)
+
+export const deleteDocument = (id: number) =>
+  http.delete(`/api/v1/documents/${id}`).then(() => undefined)
+
+// ---- TechDocs (supports featureId / serviceId filter) ----
+export const listTechDocsByFeature = (featureId: number) =>
+  http.get<TechDoc[]>('/api/v1/tech-docs', { params: { featureId } }).then(r => r.data)
+
+export const listTechDocsByService = (serviceId: number) =>
+  http.get<TechDoc[]>('/api/v1/tech-docs', { params: { serviceId } }).then(r => r.data)
+
+// ---- Swagger Import ----
+export const swaggerPreview = (data: {
+  sourceType: 'url' | 'json' | 'yaml'
+  content: string
+  serviceId: number
+}) => http.post<SwaggerPreviewResponse>('/api/v1/import/swagger/preview', data).then(r => r.data)
+
+export const swaggerConfirm = (data: SwaggerConfirmRequest) =>
+  http.post<SwaggerConfirmResponse>('/api/v1/import/swagger/confirm', data).then(r => r.data)

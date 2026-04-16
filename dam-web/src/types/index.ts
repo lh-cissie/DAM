@@ -3,9 +3,11 @@ export type GroupRole = 'MAINTAINER' | 'COLLABORATOR'
 export type EntityType =
   | 'PRODUCT_LINE'
   | 'APPLICATION'
+  | 'FEATURE_GROUP'
   | 'FEATURE'
   | 'PAGE'
   | 'REQUIREMENT'
+  | 'DOCUMENT'
   | 'DOMAIN'
   | 'SERVICE'
   | 'API'
@@ -68,9 +70,17 @@ export interface Application {
   groupId?: number
 }
 
+export interface FeatureGroup {
+  id: number
+  applicationId?: number
+  name: string
+  description?: string
+}
+
 export interface Feature {
   id: number
   applicationId?: number
+  featureGroupId?: number
   name: string
   description: string
   groupId?: number
@@ -92,6 +102,14 @@ export interface Requirement {
   content: string
   sourceUrl?: string
   groupId?: number
+}
+
+export interface Document {
+  id: number
+  featureId: number
+  title: string
+  docUrl: string
+  description?: string
 }
 
 export interface Domain {
@@ -136,10 +154,11 @@ export interface DbTable {
 
 export interface TechDoc {
   id: number
-  title: string
+  title?: string
+  docUrl?: string
   content?: string
-  docType?: DocType
-  groupId?: number
+  featureId?: number
+  serviceId?: number
 }
 
 export interface CodePath {
@@ -159,6 +178,7 @@ export interface AssetRelation {
   targetType: EntityType
   targetId: number
   note?: string
+  description?: string
 }
 
 export interface SubgraphResult {
@@ -170,4 +190,34 @@ export interface GroupMembership {
   groupId: number
   groupName: string
   role: GroupRole
+}
+
+// ── Swagger 导入 ──────────────────────────────────────────
+export interface SwaggerApiItem {
+  index: number
+  httpMethod: string
+  path: string
+  description: string
+  alreadyExists: boolean
+  existingId?: number
+}
+
+export interface SwaggerPreviewResponse {
+  apis: SwaggerApiItem[]
+  total: number
+  newCount: number
+  existsCount: number
+}
+
+export interface SwaggerConfirmRequest {
+  serviceId: number
+  apis: Array<{ index: number; httpMethod: string; path: string; description: string }>
+  associations: Array<{ apiIndex: number; featureId: number }>
+}
+
+export interface SwaggerConfirmResponse {
+  created: Array<{ index: number; apiId: number; path: string }>
+  skipped: number[]
+  failed: string[]
+  relationsCreated: number
 }

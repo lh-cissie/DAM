@@ -61,9 +61,11 @@ async function createAsset(childType: EntityType, parentType: EntityType, parent
 const ENTITY_LABELS: Record<EntityType, string> = {
   PRODUCT_LINE: '产品线',
   APPLICATION: '应用',
+  FEATURE_GROUP: '功能分组',
   FEATURE: '特性',
   PAGE: '页面',
   REQUIREMENT: '需求',
+  DOCUMENT: '产品文档',
   DOMAIN: '领域',
   SERVICE: '服务',
   API: '接口',
