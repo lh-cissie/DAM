@@ -20,8 +20,11 @@ public class RequirementController {
     private final RequirementService service;
 
     @GetMapping
-    public ApiResponse<Page<Requirement>> list(@RequestParam(required = false) String q, Pageable pageable) {
-        return ApiResponse.ok(service.list(q, pageable));
+    public ApiResponse<Page<Requirement>> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Long featureId,
+            Pageable pageable) {
+        return ApiResponse.ok(service.list(q, featureId, pageable));
     }
 
     @GetMapping("/{id}")

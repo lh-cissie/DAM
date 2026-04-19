@@ -5,10 +5,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://localhost:8081',
-      '/auth': 'http://localhost:8081',
-      '/groups': 'http://localhost:8081',
-      '/admin': 'http://localhost:8081',
+      '/api': 'http://localhost:8082',
+      '/auth': 'http://localhost:8082',
+      '/groups': 'http://localhost:8082',
+      '/admin': 'http://localhost:8082',
     }
   }
 })

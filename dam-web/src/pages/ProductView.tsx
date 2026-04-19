@@ -16,7 +16,7 @@ export default function ProductView() {
 
   return (
     <div style={{ display: 'flex', height: '100%', overflow: 'hidden', flexDirection: 'column' }}>
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'flex-end' }}>
+      <div style={{ padding: '12px 16px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'flex-end', flexShrink: 0 }}>
         <Space>
           <Button
             type="primary"
@@ -28,20 +28,10 @@ export default function ProductView() {
         </Space>
       </div>
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <div
-          style={{
-            width: 220,
-            borderRight: '1px solid #f0f0f0',
-            overflow: 'auto',
-            flexShrink: 0,
-          }}
-        >
-          <AssetTree viewType="product" />
-        </div>
-        <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ flex: 1, overflow: 'hidden' }}>
+        <AssetTree viewType="product">
           <Outlet />
-        </div>
+        </AssetTree>
       </div>
 
       <FeatureCreateModal

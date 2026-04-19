@@ -20,7 +20,11 @@ public class RequirementService {
     private final OperationLogService logService;
     private final ApplicationEventPublisher eventPublisher;
 
-    public Page<Requirement> list(String q, Pageable pageable) {
+    public Page<Requirement> list(String q, Long featureId, Pageable pageable) {
+        if (featureId != null) {
+            if (StringUtils.hasText(q)) return repository.findByFeatureIdAndTitleContainingIgnoreCase(featureId, q, pageable);
+            return repository.findByFeatureId(featureId, pageable);
+        }
         if (StringUtils.hasText(q)) return repository.findByTitleContainingIgnoreCase(q, pageable);
         return repository.findAll(pageable);
     }

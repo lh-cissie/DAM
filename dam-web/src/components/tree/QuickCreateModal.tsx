@@ -12,6 +12,7 @@ interface Props {
 
 import {
   createApplication,
+  createFeatureGroup,
   createFeature,
   createPage,
   createRequirement,
@@ -35,8 +36,14 @@ async function createAsset(childType: EntityType, parentType: EntityType, parent
       return createProductLine(withParent)
     case 'APPLICATION':
       return createApplication({ ...withParent, productLineId: parentType === 'PRODUCT_LINE' ? parentId : undefined })
+    case 'FEATURE_GROUP':
+      return createFeatureGroup({ ...withParent, applicationId: parentType === 'APPLICATION' ? parentId : undefined })
     case 'FEATURE':
-      return createFeature({ ...withParent, applicationId: parentType === 'APPLICATION' ? parentId : undefined })
+      return createFeature({
+        ...withParent,
+        applicationId: parentType === 'APPLICATION' ? parentId : undefined,
+        featureGroupId: parentType === 'FEATURE_GROUP' ? parentId : undefined,
+      })
     case 'PAGE':
       return createPage({ ...withParent, applicationId: parentType === 'APPLICATION' ? parentId : undefined })
     case 'REQUIREMENT':

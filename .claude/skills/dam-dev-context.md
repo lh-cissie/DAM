@@ -1,14 +1,54 @@
 ---
 name: 数字资产管理系统 — 开发进度上下文
-description: 记录本次会话所有修复和状态，新窗口读取此文件即可恢复上下文。包含Feature快速创建弹窗实现进度。
+description: 记录本次会话所有修复和状态，新窗口读取此文件即可恢复上下文。包含Feature快速创建弹窗实现进度，以及资产关系重设计方案。
 type: project-context
 ---
 
-# 数字资产管理系统 — 开发上下文（2026-04-14）
+# 数字资产管理系统 — 开发上下文（2026-04-16）
 
-## 当前状态
+## 🆕 最新状态（2026-04-16）
 
-**✅ UI 重设计 + 资产大屏 计划全部完成。项目运行中。订单组功能资产已全部创建。**
+**✅ 资产关系重设计 Brainstorming 完成，设计文档已审批通过，待进入 writing-plans。**
+
+### 📋 设计文档
+- **Spec**：`docs/superpowers/specs/2026-04-16-dam-asset-relations-redesign.md`
+- **视觉摘要**：`.claude/skills/dam-asset-relations-design-preview.html`（直接浏览器打开）
+
+### 🗺 设计要点速览
+
+**数据模型新增：**
+| 实体 | 归属 | 说明 |
+|------|------|------|
+| `FeatureGroup`（大功能）| Application 下 | 产品侧新增层级，进入左侧树导航 |
+| `Document`（产品文档）| Feature 下 | 标题 + URL，可挂多个 |
+| `TechDoc`（技术实现）| Feature 下 / Service 下 | title + docUrl + content，双 FK + CHECK 约束 |
+| `relations.description` | 已有表加字段 | DEPENDS_ON 关系的说明文字 |
+| `FEATURE DEPENDS_ON FEATURE` | relations 新类型 | 功能间有向依赖，双向可见 |
+| `API READS/WRITES DB_TABLE` | relations 新类型 | 研发侧内部，规范化现有数据 |
+
+**页面设计：**
+- Feature 详情页：无 Tab 单页滚动，三色分区（蓝=产品 / 紫=跨侧关联 / 绿=研发）
+- 关联资产改为 Seata 式链路树，每节点显示所属服务/读写表等上下文
+- Service 详情页：研发侧（接口+表+TechDoc）+ 跨侧（关联功能只读）
+- 左侧树导航产品视图改为 3 层：ProductLine → App → **FeatureGroup** → Feature
+
+**新功能：**
+- Swagger / Apifox 接口导入（三步：选来源 → 选接口 → 关联功能）
+- Skill 导出选择器：内容项勾选 + 依赖深度（仅本 / 直接上游 / 完整树）
+- 导航方案 A：`?from=feature:{id}` 来源参数 + 返回按钮
+
+### ⏭ 下一步
+新窗口打开后执行：**`/writing-plans`**，基于 `docs/superpowers/specs/2026-04-16-dam-asset-relations-redesign.md` 生成实现计划。
+
+---
+
+## 当前状态（2026-04-14）
+
+**✅ 项目启动完成。所有关键 bug 修复已验证。系统正常运行中。**
+
+- ✅ 后端：Spring Boot 正常启动于 8080 端口
+- ✅ 前端：Vite 运行于 5173 端口
+- ✅ 数据库：PostgreSQL 连接正常
 
 **🔄 Feature 快速创建弹窗实现进行中**（Task 1-2 完成，Task 3-9 待实现）
 
@@ -135,7 +175,12 @@ interface FormState {
 
 新窗口打开后，说：
 
-> 读取这个 skill：`c:\Users\EDY\digital-asset-manager\.claude\skills\dam-dev-context.md`，了解当前上下文。
+> 读取这个 skill：`c:\Users\EDY\digital-asset-manager\.claude\skills\dam-dev-context.md`，了解当前上下文。当前系统已启动并运行正常。
+
+**最近一次更新**：2026-04-14
+- 🔧 修复 JWT 认证 403 bug
+- 🔧 实现树导航拖动宽度调整 + 自适应换行
+- 🔧 修复需求数据隔离 bug
 
 ---
 
@@ -162,6 +207,100 @@ interface FormState {
 ---
 
 ## 今日完成的工作（2026-04-14）
+
+### 🐛 关键 Bug 修复（3 个）
+
+#### 1️⃣ JWT 认证错误：403 Forbidden 导致登录循环失败
+
+**问题描述**：
+- 后端返回 403（未授权）时，前端只处理 401，导致 403 未被拦截
+- 用户页面显示"加载失败"错误，仪表盘 API 返回 403
+
+**根本原因**：
+1. `dam-web/src/api/http.ts`：HTTP 拦截器仅处理 401 状态码
+2. `src/main/java/com/dam/config/SecurityConfig.java`：未配置 authentication entry point，导致后端返回 403 而非 401
+
+**修复方案**：
+- ✅ 前端 `http.ts`：添加条件 `err.response?.status === 403` 同时触发登出重定向
+- ✅ 后端 `SecurityConfig.java`：配置 `.exceptionHandling(ex -> ex.authenticationEntryPoint((req, res, e) -> res.sendError(401, "Unauthorized")))`
+
+**验证**：系统正常启动，仪表盘加载成功
+
+---
+
+#### 2️⃣ 树导航拖动调整宽度 + 自适应换行
+
+**问题描述**：
+- API 路径过长（如 `/api/shop-user-schedule/fine-schedule/edit`）无法完整展示
+- 用户需要可拖动的树宽度调整器，支持 1 行或 2 行自动换行
+
+**根本原因**：
+- 原始 resize 计算使用 `e.clientX - resizeRef.current.getBoundingClientRect().left`，在拖动过程中 DOM 测量陈旧导致计算错误
+- CSS 设置了 `white-space: nowrap` 禁止换行，只能截断
+
+**修复方案**：
+- ✅ `AssetTree.tsx`：
+  - 改用 delta-based 计算：在 mousedown 记录 `startX` + `startWidth`，在 mousemove 计算 `newWidth = startWidth + (ev.clientX - startX)`
+  - 添加约束：`Math.max(160, Math.min(600, newWidth))` 限制宽度 160~600px
+  - 恢复 CSS：`white-space: normal; word-break: break-word;` 允许自然换行
+  
+- ✅ `ProductView.tsx` + `DevView.tsx`：
+  - 移除固定 220px 容器包裹
+  - 改为将 `<Outlet />` 作为 children 传入 AssetTree，让插槽内容占用 flex 剩余空间
+
+**验证**：树导航可拖动调整宽度，长 API 路径自适应展示为 1~2 行
+
+---
+
+#### 3️⃣ 新建需求数据隔离 bug：需求出现在所有功能下
+
+**问题描述**：
+- 创建新需求（如"bbbb"）后，该需求出现在**所有功能**的需求列表中
+- 应该隔离到创建它的功能（parent Feature）
+
+**根本原因**：
+- `RequirementController` GET `/api/v1/requirements` 端点未接受 `featureId` 参数
+- `RequirementService.list()` 方法未实现 featureId 过滤逻辑
+- `RequirementRepository` 缺少按 featureId 查询的方法
+
+**修复方案**：
+- ✅ `RequirementRepository.java`：添加两个查询方法
+  ```java
+  Page<Requirement> findByFeatureId(Long featureId, Pageable pageable);
+  Page<Requirement> findByFeatureIdAndTitleContainingIgnoreCase(Long featureId, String title, Pageable pageable);
+  ```
+
+- ✅ `RequirementService.java`：实现 featureId 参数处理
+  ```java
+  public Page<Requirement> list(String q, Long featureId, Pageable pageable) {
+    if (featureId != null) {
+      if (StringUtils.hasText(q)) 
+        return repository.findByFeatureIdAndTitleContainingIgnoreCase(featureId, q, pageable);
+      return repository.findByFeatureId(featureId, pageable);
+    }
+    if (StringUtils.hasText(q)) return repository.findByTitleContainingIgnoreCase(q, pageable);
+    return repository.findAll(pageable);
+  }
+  ```
+
+- ✅ `RequirementController.java`：添加端点参数
+  ```java
+  @GetMapping
+  public ApiResponse<Page<Requirement>> list(
+      @RequestParam(required = false) String q,
+      @RequestParam(required = false) Long featureId,  // 新增
+      Pageable pageable) {
+    return ApiResponse.ok(service.list(q, featureId, pageable));
+  }
+  ```
+
+**验证**：创建需求只出现在对应功能下，其他功能需求列表隔离正常
+
+---
+
+---
+
+## 今日完成的工作（2026-04-14 之前）
 
 ### ✨ 功能地图（技术栈管理）完成（核心新功能）
 

@@ -46,8 +46,17 @@ export const skillApi = {
     http.get<{ data: SkillPreview }>(`/api/v1/skill/export/${featureId}/preview`).then(r => r.data.data),
 
   // 生成单个 .md 文件（触发下载）
-  generate: (featureId: number, included: { apiIds?: number[]; tableIds?: number[]; serviceIds?: number[] }) =>
-    http.post(`/api/v1/skill/export/${featureId}/generate`, included, { responseType: 'blob' }),
+  generate: (featureId: number, options: {
+    depthMode?: 'LAYER1' | 'LAYER2' | 'LAYER3'
+    includedRequirementIds?: number[]
+    includedApiIds?: number[]
+    includedPageIds?: number[]
+    includedTableIds?: number[]
+    includedServiceIds?: number[]
+    includedTechDocIds?: number[]
+    includedCodePathIds?: number[]
+  }) =>
+    http.post(`/api/v1/skill/export/${featureId}/generate`, options, { responseType: 'blob' }),
 
   // 批量生成 ZIP
   batch: (featureIds: number[]) =>

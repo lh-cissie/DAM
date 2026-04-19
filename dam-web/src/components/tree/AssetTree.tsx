@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   listProductLines,
   listApplications,
+  listFeatureGroups,
   listFeatures,
   listPages,
   listRequirements,
@@ -22,6 +23,7 @@ import {
   listDbTables,
   deleteProductLine,
   deleteApplication,
+  deleteFeatureGroup,
   deleteFeature,
   deletePage,
   deleteRequirement,
@@ -44,6 +46,7 @@ interface TreeNodeData extends DataNode {
 const ICON_MAP: Partial<Record<EntityType, React.ReactNode>> = {
   PRODUCT_LINE: <AppstoreOutlined style={{ color: '#1677ff' }} />,
   APPLICATION: <AppstoreOutlined style={{ color: '#52c41a' }} />,
+  FEATURE_GROUP: <FolderOutlined style={{ color: '#a855f7' }} />,
   FEATURE: <FolderOutlined style={{ color: '#faad14' }} />,
   PAGE: <FileTextOutlined style={{ color: '#722ed1' }} />,
   REQUIREMENT: <FileTextOutlined style={{ color: '#13c2c2' }} />,
@@ -62,9 +65,10 @@ interface ChildConfig {
 const CHILD_MAP: Partial<Record<EntityType, ChildConfig[]>> = {
   PRODUCT_LINE: [{ entityType: 'APPLICATION', label: '新建应用' }],
   APPLICATION: [
-    { entityType: 'FEATURE', label: '新建特性' },
+    { entityType: 'FEATURE_GROUP', label: '新建功能组' },
     { entityType: 'PAGE', label: '新建页面' },
   ],
+  FEATURE_GROUP: [{ entityType: 'FEATURE', label: '新建特性' }],
   FEATURE: [{ entityType: 'REQUIREMENT', label: '新建需求' }],
   DOMAIN: [{ entityType: 'SERVICE', label: '新建服务' }],
   SERVICE: [
@@ -77,6 +81,7 @@ async function deleteAsset(entityType: EntityType, id: number) {
   switch (entityType) {
     case 'PRODUCT_LINE': return deleteProductLine(id)
     case 'APPLICATION': return deleteApplication(id)
+    case 'FEATURE_GROUP': return deleteFeatureGroup(id)
     case 'FEATURE': return deleteFeature(id)
     case 'PAGE': return deletePage(id)
     case 'REQUIREMENT': return deleteRequirement(id)
@@ -90,9 +95,10 @@ async function deleteAsset(entityType: EntityType, id: number) {
 
 interface Props {
   viewType: 'product' | 'dev'
+  children?: React.ReactNode
 }
 
-export default function AssetTree({ viewType }: Props) {
+export default function AssetTree({ viewType, children }: Props) {
   const navigate = useNavigate()
   const [treeData, setTreeData] = useState<TreeNodeData[]>([])
   const [loadedKeys, setLoadedKeys] = useState<string[]>([])
@@ -109,8 +115,10 @@ export default function AssetTree({ viewType }: Props) {
   } | null>(null)
   const [swaggerServiceId, setSwaggerServiceId] = useState<number | null>(null)
   const [ddlServiceId, setDdlServiceId] = useState<number | null>(null)
-  const [treeWidth, setTreeWidth] = useState(340)
+  const [treeWidth, setTreeWidth] = useState(260)
   const resizeRef = useRef<HTMLDivElement>(null)
+  const treeWidthRef = useRef(treeWidth)
+  treeWidthRef.current = treeWidth
 
   // Build initial root nodes
   const loadRootNodes = useCallback(async () => {
@@ -167,17 +175,17 @@ export default function AssetTree({ viewType }: Props) {
             isLeaf: false,
           }))
         } else if (entityType === 'APPLICATION') {
-          const [featResult, pageResult] = await Promise.all([
-            listFeatures({ applicationId: pgId, size: 200 }),
+          const [groupResult, pageResult] = await Promise.all([
+            listFeatureGroups({ applicationId: pgId }),
             listPages({ applicationId: pgId, size: 200 }),
           ])
           children = [
-            ...featResult.content.map(f => ({
-              key: `FEATURE_${f.id}`,
-              title: f.name,
-              icon: ICON_MAP['FEATURE'],
-              entityType: 'FEATURE' as EntityType,
-              pgId: f.id,
+            ...groupResult.map(g => ({
+              key: `FEATURE_GROUP_${g.id}`,
+              title: g.name,
+              icon: ICON_MAP['FEATURE_GROUP'],
+              entityType: 'FEATURE_GROUP' as EntityType,
+              pgId: g.id,
               isLeaf: false,
             })),
             ...pageResult.content.map(p => ({
@@ -189,6 +197,16 @@ export default function AssetTree({ viewType }: Props) {
               isLeaf: true,
             })),
           ]
+        } else if (entityType === 'FEATURE_GROUP') {
+          const result = await listFeatures({ featureGroupId: pgId, size: 200 })
+          children = result.content.map(f => ({
+            key: `FEATURE_${f.id}`,
+            title: f.name,
+            icon: ICON_MAP['FEATURE'],
+            entityType: 'FEATURE' as EntityType,
+            pgId: f.id,
+            isLeaf: false,
+          }))
         } else if (entityType === 'FEATURE') {
           const result = await listRequirements({ featureId: pgId, size: 200 })
           children = result.content.map(r => ({
@@ -248,29 +266,32 @@ export default function AssetTree({ viewType }: Props) {
     loadRootNodes()
   }, [loadRootNodes])
 
-  // Handle resize
+  // Handle resize — delta-based, avoids stale coordinate bugs
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!resizeRef.current) return
-      const newWidth = e.clientX - resizeRef.current.getBoundingClientRect().left
-      if (newWidth > 200 && newWidth < 600) {
-        setTreeWidth(newWidth)
+    const divider = resizeRef.current
+    if (!divider) return
+
+    const handleMouseDown = (e: MouseEvent) => {
+      e.preventDefault()
+      const startX = e.clientX
+      const startWidth = treeWidthRef.current
+
+      const handleMouseMove = (ev: MouseEvent) => {
+        const newWidth = startWidth + (ev.clientX - startX)
+        setTreeWidth(Math.max(160, Math.min(600, newWidth)))
       }
-    }
 
-    const handleMouseUp = () => {
-      document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseup', handleMouseUp)
-    }
+      const handleMouseUp = () => {
+        document.removeEventListener('mousemove', handleMouseMove)
+        document.removeEventListener('mouseup', handleMouseUp)
+      }
 
-    const handleMouseDown = () => {
       document.addEventListener('mousemove', handleMouseMove)
       document.addEventListener('mouseup', handleMouseUp)
     }
 
-    const divider = resizeRef.current
-    divider?.addEventListener('mousedown', handleMouseDown)
-    return () => divider?.removeEventListener('mousedown', handleMouseDown)
+    divider.addEventListener('mousedown', handleMouseDown)
+    return () => divider.removeEventListener('mousedown', handleMouseDown)
   }, [])
 
   const handleRightClick = ({ event, node }: { event: React.MouseEvent; node: EventDataNode<TreeNodeData> }) => {
@@ -353,7 +374,7 @@ export default function AssetTree({ viewType }: Props) {
           </div>
         )}
 
-        <div style={{ padding: '8px 0', flex: 1, overflow: 'auto' }}>
+        <div style={{ padding: '8px 0', flex: 1, overflow: 'auto', overflowX: 'auto' }}>
           <Tree
             showIcon
             blockNode
@@ -397,6 +418,7 @@ export default function AssetTree({ viewType }: Props) {
 
       {/* Content Area */}
       <div style={{ flex: 1, overflow: 'auto', background: 'var(--dam-content-bg)' }}>
+        {children}
         {/* Context menu */}
         {contextMenu && (
           <div

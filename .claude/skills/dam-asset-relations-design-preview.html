@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>DAM 资产关系重设计 — 视觉摘要</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0F172A; color: #E2E8F0; padding: 0; }
+
+/* Header */
+.page-header { background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 100%); padding: 32px 40px 28px; border-bottom: 1px solid #1E293B; }
+.page-header h1 { font-size: 24px; font-weight: 700; color: #F8FAFC; margin-bottom: 6px; }
+.page-header .meta { font-size: 13px; color: #64748B; display: flex; gap: 16px; flex-wrap: wrap; }
+.meta-badge { background: #1E293B; border: 1px solid #334155; padding: 2px 10px; border-radius: 10px; font-size: 11px; }
+.meta-badge.green { border-color: #065F46; color: #6EE7B7; background: #05966910; }
+.meta-badge.blue { border-color: #1D4ED8; color: #93C5FD; background: #1D4ED810; }
+
+/* Nav */
+.toc { background: #111827; border-bottom: 1px solid #1E293B; padding: 0 40px; display: flex; gap: 0; overflow-x: auto; }
+.toc a { font-size: 12px; color: #64748B; padding: 10px 14px; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
+.toc a:hover { color: #93C5FD; border-bottom-color: #3B82F6; }
+
+/* Content */
+.content { padding: 32px 40px; max-width: 1200px; margin: 0 auto; }
+.section { margin-bottom: 48px; }
+.section-title { font-size: 16px; font-weight: 700; color: #F8FAFC; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+.section-title .num { width: 28px; height: 28px; background: #3B82F6; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.section-desc { font-size: 13px; color: #64748B; margin-bottom: 20px; padding-left: 38px; }
+
+/* Data model */
+.model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-left: 0; }
+.model-side { border: 1px solid #1E293B; border-radius: 10px; overflow: hidden; }
+.model-side-head { padding: 10px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.product-head { background: #1E3A5F; color: #93C5FD; border-bottom: 1px solid #1D4ED830; }
+.dev-head { background: #1A3A2A; color: #6EE7B7; border-bottom: 1px solid #05966930; }
+.tree-row { padding: 6px 16px; border-bottom: 1px solid #1E293B; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.tree-row:last-child { border-bottom: none; }
+.indent-1 { padding-left: 32px; }
+.indent-2 { padding-left: 48px; }
+.indent-3 { padding-left: 64px; }
+.indent-4 { padding-left: 80px; }
+.connector { color: #334155; font-size: 11px; }
+.badge-new { font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: #065F46; color: #6EE7B7; margin-left: 4px; }
+.badge-mod { font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: #78350F; color: #FCD34D; margin-left: 4px; }
+.badge-exist { font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: #1E293B; color: #475569; margin-left: 4px; }
+
+/* Feature detail zones */
+.zone-layout { display: grid; grid-template-columns: 180px 1fr; gap: 12px; }
+.nav-mock { background: #1E293B; border-radius: 8px; padding: 8px 0; font-size: 11px; }
+.nav-mock .nav-group { padding: 4px 0; }
+.nav-mock .nav-label { font-size: 9px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; padding: 3px 12px; }
+.nav-mock .nav-item { padding: 4px 12px; color: #64748B; cursor: pointer; }
+.nav-mock .nav-item.i1 { padding-left: 20px; }
+.nav-mock .nav-item.i2 { padding-left: 28px; font-size: 10px; color: #475569; }
+.nav-mock .nav-item.active { color: #93C5FD; background: rgba(59,130,246,0.12); border-left: 2px solid #3B82F6; }
+.detail-mock { background: white; border-radius: 8px; overflow: hidden; }
+.feat-band { background: #1E293B; padding: 10px 14px; }
+.feat-band-back { font-size: 10px; color: #64748B; margin-bottom: 4px; }
+.feat-band-title { font-size: 15px; font-weight: 700; color: #F8FAFC; }
+.feat-band-chips { display: flex; gap: 6px; margin-top: 5px; }
+.chip { font-size: 9px; padding: 1px 7px; border-radius: 8px; font-weight: 600; }
+.chip-b { background: #1D4ED820; color: #93C5FD; border: 1px solid #1D4ED840; }
+.zone-bar { padding: 5px 14px; display: flex; align-items: center; gap: 6px; }
+.zone-prod { background: #EFF6FF; border-bottom: 2px solid #BFDBFE; }
+.zone-cross { background: #FAF5FF; border-bottom: 2px solid #DDD6FE; }
+.zone-dev { background: #F0FDF4; border-bottom: 2px solid #BBF7D0; }
+.zone-dot { width: 7px; height: 7px; border-radius: 50%; }
+.dot-prod { background: #3B82F6; }
+.dot-cross { background: #8B5CF6; }
+.dot-dev { background: #10B981; }
+.zone-label { font-size: 10px; font-weight: 700; }
+.zone-prod .zone-label { color: #1D4ED8; }
+.zone-cross .zone-label { color: #5B21B6; }
+.zone-dev .zone-label { color: #065F46; }
+.zone-sublabel { font-size: 9px; color: #9CA3AF; }
+.zone-content { padding: 8px 14px; border-bottom: 1px solid #F1F5F9; }
+.rel-group-head { font-size: 10px; font-weight: 600; color: #374151; background: #FAFAFA; padding: 5px 8px; border-radius: 4px; display: flex; justify-content: space-between; margin-bottom: 4px; }
+.rel-node { padding: 4px 8px 4px 20px; position: relative; border-bottom: 1px solid #F9FAFB; }
+.rel-node::before { content:''; position:absolute; left:12px; top:0; bottom:0; width:1px; background:#E2E8F0; }
+.rel-node::after { content:''; position:absolute; left:12px; top:11px; width:6px; height:1px; background:#E2E8F0; }
+.rel-node-row { display: flex; align-items: center; justify-content: space-between; }
+.rn { font-size: 10px; font-weight: 600; color: #374151; }
+.rt { font-size: 8px; font-weight: 600; padding: 1px 4px; border-radius: 3px; }
+.rt-s { background: #DBEAFE; color: #1D4ED8; }
+.rt-a { background: #D1FAE5; color: #065F46; }
+.rt-t { background: #FEF3C7; color: #92400E; }
+.rt-f { background: #EDE9FE; color: #5B21B6; }
+.rctx { font-size: 9px; color: #9CA3AF; margin-top: 1px; }
+.rctx .hl { color: #3B82F6; font-weight: 500; }
+.dep-sub { padding: 4px 8px 4px 20px; position: relative; background: #FDFCFF; border-bottom: 1px solid #F5F0FF; }
+.dep-sub::before { content:''; position:absolute; left:12px; top:0; bottom:0; width:1px; background:#DDD6FE; }
+.dep-sub::after { content:''; position:absolute; left:12px; top:11px; width:6px; height:1px; background:#DDD6FE; }
+.dep-note { font-size: 9px; color: #8B5CF6; font-style: italic; margin-top: 1px; }
+.add-btn { font-size: 9px; color: #3B82F6; border: 1px solid #BFDBFE; border-radius: 3px; padding: 1px 6px; background: #EFF6FF; }
+.techdoc-card { background: white; border: 1px solid #D1FAE5; border-left: 3px solid #10B981; border-radius: 6px; overflow: hidden; }
+.td-row { padding: 5px 10px; border-bottom: 1px solid #F0FDF4; display: flex; gap: 6px; }
+.td-row:last-child { border-bottom: none; }
+.td-l { font-size: 8px; font-weight: 600; color: #6EE7B7; text-transform: uppercase; width: 48px; flex-shrink: 0; padding-top: 1px; }
+.td-v { font-size: 10px; color: #374151; flex: 1; }
+.td-link { color: #3B82F6; font-size: 10px; text-decoration: underline; }
+
+/* Import flow */
+.import-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.step-card { background: #111827; border: 1px solid #1E293B; border-radius: 8px; overflow: hidden; }
+.step-card-head { padding: 8px 12px; background: #1E293B; display: flex; align-items: center; gap: 8px; }
+.step-num { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+.step-done { background: #10B981; color: white; }
+.step-active { background: #3B82F6; color: white; }
+.step-pending { background: #334155; color: #64748B; }
+.step-card-title { font-size: 11px; font-weight: 600; color: #E2E8F0; }
+.step-card-body { padding: 10px 12px; background: white; font-size: 10px; color: #374151; }
+.api-item { padding: 4px 0; border-bottom: 1px solid #F1F5F9; display: flex; align-items: center; gap: 6px; }
+.api-item:last-child { border-bottom: none; }
+.method-post { font-size: 8px; font-weight: 700; background: #D1FAE5; color: #065F46; padding: 1px 4px; border-radius: 2px; }
+.method-get { font-size: 8px; font-weight: 700; background: #DBEAFE; color: #1D4ED8; padding: 1px 4px; border-radius: 2px; }
+.api-path { font-size: 9px; font-family: monospace; color: #374151; flex: 1; }
+.api-exists { font-size: 8px; color: #F59E0B; }
+.feat-assoc { padding: 3px 0; font-size: 9px; color: #374151; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #F5F0FF; }
+.feat-assoc:last-child { border-bottom: none; }
+.ft { font-size: 8px; background: #EDE9FE; color: #5B21B6; padding: 1px 6px; border-radius: 8px; }
+
+/* Skill export */
+.export-card { background: white; border-radius: 8px; overflow: hidden; max-width: 400px; }
+.export-head { background: #1E293B; padding: 8px 12px; font-size: 12px; font-weight: 600; color: #F8FAFC; }
+.export-body { padding: 12px; }
+.export-section { margin-bottom: 10px; }
+.exp-label { font-size: 9px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.check-item { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #374151; margin-bottom: 3px; }
+.c-badge { font-size: 8px; padding: 1px 5px; border-radius: 6px; }
+.cb-prod { background: #EFF6FF; color: #1D4ED8; }
+.cb-cross { background: #FAF5FF; color: #5B21B6; }
+.cb-dev { background: #F0FDF4; color: #065F46; }
+.radio-item { display: flex; align-items: flex-start; gap: 6px; font-size: 10px; color: #374151; margin-bottom: 5px; padding: 5px 8px; border-radius: 5px; border: 1.5px solid #E2E8F0; }
+.radio-item.selected { border-color: #3B82F6; background: #EFF6FF; }
+.radio-title { font-weight: 600; color: #1D4ED8; }
+.radio-sub { font-size: 9px; color: #3B82F6; }
+
+/* Priority table */
+.priority-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.priority-table th { background: #1E293B; color: #94A3B8; padding: 8px 12px; text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.priority-table td { padding: 8px 12px; border-bottom: 1px solid #1E293B; color: #CBD5E1; }
+.priority-table tr:last-child td { border-bottom: none; }
+.p0 { color: #EF4444; font-weight: 700; }
+.p1 { color: #F59E0B; font-weight: 700; }
+.p2 { color: #64748B; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>DAM 资产关系重设计 — 视觉摘要</h1>
+  <div class="meta">
+    <span class="meta-badge green">✓ 设计已确认</span>
+    <span class="meta-badge blue">Spec: docs/superpowers/specs/2026-04-16-dam-asset-relations-redesign.md</span>
+    <span class="meta-badge">下一步：writing-plans</span>
+    <span>2026-04-16</span>
+  </div>
+</div>
+
+<div class="toc">
+  <a href="#model">1. 数据模型</a>
+  <a href="#feature">2. Feature 详情页</a>
+  <a href="#import">3. 接口导入</a>
+  <a href="#export">4. Skill 导出</a>
+  <a href="#priority">5. 实现优先级</a>
+</div>
+
+<div class="content">
+
+  <!-- 1. DATA MODEL -->
+  <div class="section" id="model">
+    <div class="section-title"><div class="num">1</div>数据模型变更</div>
+    <div class="section-desc">绿色=新增 · 黄色=字段调整 · 灰色=不变</div>
+    <div class="model-grid">
+      <div class="model-side">
+        <div class="model-side-head product-head">📦 产品侧</div>
+        <div class="tree-row">🏢 ProductLine <span class="badge-exist">不变</span></div>
+        <div class="tree-row indent-1"><span class="connector">└─</span>📱 Application <span class="badge-exist">不变</span></div>
+        <div class="tree-row indent-2"><span class="connector">└─</span>🗂 FeatureGroup <span class="badge-new">新增</span></div>
+        <div class="tree-row indent-3"><span class="connector">└─</span>⚡ Feature <span class="badge-mod">+featureGroupId</span></div>
+        <div class="tree-row indent-4"><span class="connector">├─</span>📋 Requirement <span class="badge-exist">不变</span></div>
+        <div class="tree-row indent-4"><span class="connector">├─</span>📄 Document <span class="badge-new">新增</span></div>
+        <div class="tree-row indent-4"><span class="connector">└─</span>🛠 TechDoc <span class="badge-new">新增</span></div>
+      </div>
+      <div class="model-side">
+        <div class="model-side-head dev-head">🔧 研发侧</div>
+        <div class="tree-row">🏗 Domain <span class="badge-exist">不变</span></div>
+        <div class="tree-row indent-1"><span class="connector">└─</span>⚙️ Service <span class="badge-exist">不变</span></div>
+        <div class="tree-row indent-2"><span class="connector">├─</span>🔌 API <span class="badge-exist">不变</span></div>
+        <div class="tree-row indent-2"><span class="connector">├─</span>🗄 DB_Table <span class="badge-exist">不变</span></div>
+        <div class="tree-row indent-2"><span class="connector">└─</span>🛠 TechDoc <span class="badge-new">新增</span></div>
+        <div class="tree-row" style="margin-top:8px;background:#1E293B;padding-top:6px">
+          <span style="font-size:9px;color:#475569;font-weight:600">Relations 表新增字段 + 类型</span>
+        </div>
+        <div class="tree-row"><span style="font-size:10px;color:#94A3B8">relations.description <span class="badge-new">新增</span></span></div>
+        <div class="tree-row"><span style="font-size:10px;color:#94A3B8">FEATURE DEPENDS_ON FEATURE <span class="badge-new">新增</span></span></div>
+        <div class="tree-row"><span style="font-size:10px;color:#94A3B8">API READS/WRITES DB_TABLE <span class="badge-new">规范化</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. FEATURE DETAIL -->
+  <div class="section" id="feature">
+    <div class="section-title"><div class="num">2</div>Feature 详情页布局</div>
+    <div class="section-desc">无 Tab 单页滚动，三色分区标识产研归属，关联资产改为 Seata 式链路树</div>
+    <div class="zone-layout">
+      <!-- Nav -->
+      <div class="nav-mock">
+        <div class="nav-group">
+          <div class="nav-label">产品视图</div>
+          <div class="nav-item">🏢 众包用工平台</div>
+          <div class="nav-item i1">📱 店长端</div>
+          <div class="nav-item i2">🗂 排单功能组</div>
+          <div class="nav-item i2 active">⚡ 精细化排单</div>
+          <div class="nav-item i2">⚡ 按时段派单</div>
+          <div class="nav-item i1">📱 灵工端</div>
+        </div>
+        <div class="nav-group" style="border-top:1px solid #334155">
+          <div class="nav-label">研发视图</div>
+          <div class="nav-item">🏗 订单域</div>
+          <div class="nav-item i1">⚙️ outsource-att…</div>
+          <div class="nav-item i2">🔌 /order/start</div>
+          <div class="nav-item i2">🗄 att_order</div>
+        </div>
+      </div>
+      <!-- Detail page -->
+      <div class="detail-mock">
+        <div class="feat-band">
+          <div class="feat-band-back">← 返回 排单功能组</div>
+          <div class="feat-band-title">精细化按时段排单</div>
+          <div class="feat-band-chips"><span class="chip chip-b">🗂 排单功能组</span><span class="chip chip-b">📱 店长端</span></div>
+        </div>
+        <!-- Product zone -->
+        <div class="zone-bar zone-prod"><div class="zone-dot dot-prod"></div><span class="zone-label">产品侧</span><span class="zone-sublabel">产品经理填写</span></div>
+        <div class="zone-content" style="font-size:10px;color:#374151">描述 · 需求(1) · 产品文档(1)</div>
+        <!-- Cross zone -->
+        <div class="zone-bar zone-cross"><div class="zone-dot dot-cross"></div><span class="zone-label">跨侧关联</span><span class="zone-sublabel">研发建立，产研共见</span></div>
+        <div class="zone-content">
+          <div class="rel-group-head">⚙️ 关联服务(1) <span class="add-btn">+ 关联</span></div>
+          <div class="rel-node">
+            <div class="rel-node-row"><span class="rn">outsource-attendance</span><span class="rt rt-s">SVC</span></div>
+            <div class="rctx">所属域: <span class="hl">订单域</span> · 下游: <span class="hl">attendance-schedule</span></div>
+          </div>
+          <div class="rel-group-head" style="margin-top:6px">🔌 关联接口(2) <span class="add-btn">+ 关联</span></div>
+          <div class="rel-node">
+            <div class="rel-node-row"><span class="rn">POST /api/.../fine-schedule/edit</span><span class="rt rt-a">API</span></div>
+            <div class="rctx">所属: <span class="hl">outsource-attendance</span> · 写: <span class="hl">schedule_info</span></div>
+          </div>
+          <div class="rel-group-head" style="margin-top:6px">⚡ 功能依赖 <span class="add-btn">+ 添加</span></div>
+          <div style="font-size:9px;color:#5B21B6;padding:3px 8px;background:#FAF5FF">↑ 本功能依赖（上游）</div>
+          <div class="dep-sub">
+            <div class="rel-node-row"><span class="rn">接单偏好设置</span><span class="rt rt-f">FEAT</span></div>
+            <div class="dep-note">"读取灵工可接单时间用于排单展示"</div>
+          </div>
+        </div>
+        <!-- Dev zone -->
+        <div class="zone-bar zone-dev"><div class="zone-dot dot-dev"></div><span class="zone-label">研发侧</span><span class="zone-sublabel">研发填写，用于 Skill 导出</span></div>
+        <div class="zone-content">
+          <div class="techdoc-card">
+            <div class="td-row"><span class="td-l">标题</span><span class="td-v" style="font-weight:600">精细化排单技术方案 v1</span></div>
+            <div class="td-row"><span class="td-l">方案链接</span><a class="td-link">https://confluence.xxx.com/…</a></div>
+            <div class="td-row"><span class="td-l">实现说明</span><span class="td-v">采用异步队列方案，通过 MQ 发送给 attendance-schedule 服务...</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. IMPORT -->
+  <div class="section" id="import">
+    <div class="section-title"><div class="num">3</div>Swagger / Apifox 接口导入（三步）</div>
+    <div class="section-desc">在 Service 详情页触发，与现有 DDL 导入数据表对称</div>
+    <div class="import-steps">
+      <div class="step-card">
+        <div class="step-card-head"><div class="step-num step-done">✓</div><div><div class="step-card-title">Step 1：选择来源</div><div style="font-size:9px;color:#64748B">Swagger URL / 文件 / Apifox / JSON</div></div></div>
+        <div class="step-card-body">
+          <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:5px;padding:5px 8px;margin-bottom:6px;font-size:10px;color:#1D4ED8;font-weight:600">🔗 Swagger URL（选中）</div>
+          <div style="font-size:9px;color:#6B7280;margin-bottom:4px">URL</div>
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:4px;padding:4px 8px;font-size:10px;font-family:monospace;color:#374151">http://localhost:8080/v3/api-docs</div>
+          <div style="font-size:9px;color:#6B7280;margin-top:6px;margin-bottom:3px">导入到服务</div>
+          <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:4px;padding:4px 8px;font-size:10px;color:#1D4ED8">⚙️ outsource-attendance</div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-head"><div class="step-num step-active">2</div><div><div class="step-card-title">Step 2：选择接口</div><div style="font-size:9px;color:#64748B">勾选要导入的接口，跳过已存在</div></div></div>
+        <div class="step-card-body">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:9px;color:#6B7280"><span>☑ 全选</span><span>已选 5/7</span></div>
+          <div class="api-item"><input type="checkbox" checked style="accent-color:#3B82F6"><span class="method-post">POST</span><span class="api-path">/attendance-order/start</span></div>
+          <div class="api-item"><input type="checkbox" checked style="accent-color:#3B82F6"><span class="method-post">POST</span><span class="api-path">/api/.../fine-schedule/edit</span><span class="api-exists">已存在</span></div>
+          <div class="api-item"><input type="checkbox" checked style="accent-color:#3B82F6"><span class="method-post">POST</span><span class="api-path">/attendance-order/cancel</span></div>
+          <div class="api-item"><input type="checkbox" checked style="accent-color:#3B82F6"><span class="method-get">GET</span><span class="api-path">/attendance-order/list</span></div>
+          <div style="margin-top:6px;background:#F0FDF4;border-radius:4px;padding:4px 8px;font-size:9px;color:#065F46">✓ 新建 4 个 · 跳过 1 已存在</div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-head"><div class="step-num step-pending">3</div><div><div class="step-card-title">Step 3：关联功能（可选）</div><div style="font-size:9px;color:#64748B">为导入的接口指定所属功能</div></div></div>
+        <div class="step-card-body">
+          <div style="background:#FAF5FF;border:1px solid #DDD6FE;border-radius:4px;padding:5px 8px;font-size:9px;color:#5B21B6;margin-bottom:8px">💡 可跳过，事后在功能详情页补充关联</div>
+          <div class="feat-assoc"><span style="font-family:monospace">POST /order/start</span><span class="ft">⚡ 按时段派单</span></div>
+          <div class="feat-assoc"><span style="font-family:monospace">POST /.../edit</span><span class="ft">⚡ 精细化排单</span></div>
+          <div class="feat-assoc"><span style="font-family:monospace">POST /order/cancel</span><span style="font-size:9px;color:#9CA3AF">+ 关联功能</span></div>
+          <div class="feat-assoc"><span style="font-family:monospace">GET /order/list</span><span style="font-size:9px;color:#9CA3AF">+ 关联功能</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. SKILL EXPORT -->
+  <div class="section" id="export">
+    <div class="section-title"><div class="num">4</div>Skill 导出选择器</div>
+    <div class="section-desc">从 Feature 详情页触发，选择导出内容项 + 依赖功能深度</div>
+    <div class="export-card">
+      <div class="export-head">导出功能上下文 — 精细化按时段排单</div>
+      <div class="export-body">
+        <div class="export-section">
+          <div class="exp-label">导出内容（默认全选）</div>
+          <div class="check-item"><input type="checkbox" checked style="accent-color:#3B82F6">基本信息（名称、描述）<span class="c-badge cb-prod">产品</span></div>
+          <div class="check-item"><input type="checkbox" checked style="accent-color:#3B82F6">需求列表<span class="c-badge cb-prod">产品</span></div>
+          <div class="check-item"><input type="checkbox" checked style="accent-color:#3B82F6">产品文档链接<span class="c-badge cb-prod">产品</span></div>
+          <div class="check-item"><input type="checkbox" checked style="accent-color:#3B82F6">关联服务/接口/表<span class="c-badge cb-cross">跨侧</span></div>
+          <div class="check-item"><input type="checkbox" checked style="accent-color:#3B82F6">技术实现说明<span class="c-badge cb-dev">研发</span></div>
+        </div>
+        <div class="export-section">
+          <div class="exp-label">依赖功能范围</div>
+          <div class="radio-item"><input type="radio" name="d"><div><div>仅本功能</div></div></div>
+          <div class="radio-item selected"><input type="radio" name="d" checked><div><div class="radio-title">+ 直接上游依赖</div><div class="radio-sub">精细化排单 + 接单偏好设置</div></div></div>
+          <div class="radio-item"><input type="radio" name="d"><div><div>完整依赖树（递归，防环）</div></div></div>
+        </div>
+        <button style="width:100%;background:#3B82F6;color:white;border:none;border-radius:6px;padding:8px;font-size:11px;font-weight:600;cursor:pointer">导出 Skill 上下文</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. PRIORITY -->
+  <div class="section" id="priority">
+    <div class="section-title"><div class="num">5</div>实现优先级</div>
+    <div class="section-desc">下一步进入 writing-plans 生成实现计划</div>
+    <table class="priority-table">
+      <thead><tr><th>优先级</th><th>模块</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td class="p0">P0</td><td>数据模型</td><td>feature_groups / documents / tech_docs 建表；features + relations 加字段</td></tr>
+        <tr><td class="p0">P0</td><td>Feature 详情页重构</td><td>三色分区 + 关联资产链路树 + 功能依赖（上游/下游）</td></tr>
+        <tr><td class="p0">P0</td><td>Service 详情页重构</td><td>关联功能只读区 + 接口/表上下文信息</td></tr>
+        <tr><td class="p1">P1</td><td>左侧树导航 3 层</td><td>FeatureGroup 进入产品视图树，懒加载</td></tr>
+        <tr><td class="p1">P1</td><td>URL 导航栈</td><td>?from= 参数 + 返回按钮逻辑</td></tr>
+        <tr><td class="p1">P1</td><td>Swagger/Apifox 导入</td><td>三步导入流程，preview + confirm 两个接口</td></tr>
+        <tr><td class="p2">P2</td><td>Skill 导出选择器</td><td>内容项勾选 + 依赖深度选择 + visited-set 防环</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

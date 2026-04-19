@@ -1,5 +1,6 @@
-import { useParams } from 'react-router-dom'
-import { Tabs, Spin, Result, Breadcrumb } from 'antd'
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
+import { Tabs, Spin, Result, Breadcrumb, Button } from 'antd'
+import { ArrowLeftOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { ENTITY_COLORS } from '../constants/entityColors'
 import { useQuery } from '@tanstack/react-query'
@@ -23,6 +24,7 @@ import SkillExportTab from '../components/detail/SkillExportTab'
 import TechStackTab from '../components/detail/TechStackTab'
 import { useAncestors } from '../hooks/useAncestors'
 import FeatureDetailPage from './FeatureDetail'
+import ServiceDetailPage from './ServiceDetail'
 import type { Feature } from '../types'
 
 function routeTypeToEntityType(raw: string): EntityType {
@@ -62,9 +64,17 @@ async function fetchAsset(entityType: EntityType, id: number): Promise<{ name?: 
 
 export default function AssetDetailPage() {
   const { entityType: rawType, id: rawId } = useParams<{ entityType: string; id: string }>()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   const entityType = routeTypeToEntityType(rawType ?? '')
   const id = parseInt(rawId ?? '0', 10)
+
+  // ?from=service:10 or ?from=feature:5
+  const fromParam = searchParams.get('from')
+  const fromMatch = fromParam?.match(/^(service|feature):(\d+)$/)
+  const fromType = fromMatch ? (fromMatch[1] === 'service' ? 'SERVICE' : 'FEATURE') : null
+  const fromId = fromMatch ? parseInt(fromMatch[2], 10) : null
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['asset', entityType, id],
@@ -141,12 +151,24 @@ export default function AssetDetailPage() {
         <span style={{ color: '#64748B', fontSize: 12 }}>
           #{id}
         </span>
+        {fromType && fromId && (
+          <Button
+            size="small"
+            icon={<ArrowLeftOutlined />}
+            onClick={() => navigate(`/assets/${fromType.toLowerCase()}/${fromId}`)}
+            style={{ marginLeft: 8, fontSize: 12 }}
+          >
+            返回
+          </Button>
+        )}
       </div>
 
       {/* Content */}
       <div style={{ flex: 1, padding: '0 24px', overflow: 'auto' }}>
         {entityType === 'FEATURE' ? (
           <FeatureDetailPage featureId={id} feature={data as Partial<Feature>} />
+        ) : entityType === 'SERVICE' ? (
+          <ServiceDetailPage serviceId={id} />
         ) : (
           <Tabs
             defaultActiveKey="detail"

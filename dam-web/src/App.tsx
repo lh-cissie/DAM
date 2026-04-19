@@ -13,6 +13,7 @@ import SkillExportPage from './pages/SkillExport'
 import DashboardPage from './pages/Dashboard'
 import PrivateRoute from './components/auth/PrivateRoute'
 import AdminRoute from './components/auth/AdminRoute'
+import { ErrorBoundary } from './components/ErrorBoundary'
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -48,7 +49,11 @@ export default function App() {
             path="skill"
             element={<SkillExportPage />}
           />
-          <Route path="assets/:entityType/:id" element={<AssetDetailPage />} />
+          <Route path="assets/:entityType/:id" element={
+            <ErrorBoundary>
+              <AssetDetailPage />
+            </ErrorBoundary>
+          } />
           <Route
             path="admin"
             element={

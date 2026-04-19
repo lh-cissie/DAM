@@ -15,3 +15,6 @@ spring:
     authentication:
       username: neo4j
       password: ${NEO4J_PASSWORD:dam_local}
+
+server:
+  port: 8082
