@@ -22,6 +22,8 @@ import RelationGraphTab from '../components/detail/RelationGraphTab'
 import SkillExportTab from '../components/detail/SkillExportTab'
 import TechStackTab from '../components/detail/TechStackTab'
 import { useAncestors } from '../hooks/useAncestors'
+import FeatureDetailPage from './FeatureDetail'
+import type { Feature } from '../types'
 
 function routeTypeToEntityType(raw: string): EntityType {
   const map: Record<string, EntityType> = {
@@ -141,34 +143,33 @@ export default function AssetDetailPage() {
         </span>
       </div>
 
-      {/* Tabs */}
+      {/* Content */}
       <div style={{ flex: 1, padding: '0 24px', overflow: 'auto' }}>
-        <Tabs
-          defaultActiveKey="detail"
-          style={{ height: '100%' }}
-          items={[
-            {
-              key: 'detail',
-              label: '详情',
-              children: <DetailTab entityType={entityType} id={id} data={data} />,
-            },
-            ...(entityType === 'FEATURE' ? [{
-              key: 'techstack',
-              label: '功能地图',
-              children: <TechStackTab featureId={id} />,
-            }] : []),
-            {
-              key: 'graph',
-              label: '关系图',
-              children: <RelationGraphTab entityType={entityType} id={id} />,
-            },
-            {
-              key: 'skill',
-              label: 'Skill 导出',
-              children: <SkillExportTab entityType={entityType} id={id} featureName={title} />,
-            },
-          ]}
-        />
+        {entityType === 'FEATURE' ? (
+          <FeatureDetailPage featureId={id} feature={data as Partial<Feature>} />
+        ) : (
+          <Tabs
+            defaultActiveKey="detail"
+            style={{ height: '100%' }}
+            items={[
+              {
+                key: 'detail',
+                label: '详情',
+                children: <DetailTab entityType={entityType} id={id} data={data} />,
+              },
+              {
+                key: 'graph',
+                label: '关系图',
+                children: <RelationGraphTab entityType={entityType} id={id} />,
+              },
+              {
+                key: 'skill',
+                label: 'Skill 导出',
+                children: <SkillExportTab entityType={entityType} id={id} featureName={title} />,
+              },
+            ]}
+          />
+        )}
       </div>
     </div>
   )
