@@ -88,9 +88,10 @@ function ApiChip({ apiId, relType }: { apiId: number; relType: string }) {
 interface Props {
   serviceId: number
   onSwaggerImport: () => void
+  activeSection?: 'apis' | 'tables' | 'techDocs'
 }
 
-export default function DevAssetsZone({ serviceId, onSwaggerImport }: Props) {
+export default function DevAssetsZone({ serviceId, onSwaggerImport, activeSection }: Props) {
   const qc = useQueryClient()
 
   // API inline form
@@ -184,6 +185,7 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport }: Props) {
   return (
     <div>
       {/* ── 接口列表 ── */}
+      {(!activeSection || activeSection === 'apis') && (
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <span style={subStyle}>接口 {apis.content.length > 0 && <span style={{ color: '#3B82F6' }}>({apis.content.length})</span>}</span>
@@ -227,10 +229,12 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport }: Props) {
           </>
         )}
       </div>
+      )}
 
-      <div style={{ height: 1, background: '#F1F5F9', margin: '16px 0' }} />
+      {(!activeSection || activeSection === 'apis') && <div style={{ height: 1, background: '#F1F5F9', margin: '16px 0' }} />}
 
       {/* ── 数据表列表 ── */}
+      {(!activeSection || activeSection === 'tables') && (
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <span style={subStyle}>数据表 {tables.content.length > 0 && <span style={{ color: '#3B82F6' }}>({tables.content.length})</span>}</span>
@@ -263,10 +267,12 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport }: Props) {
           </>
         )}
       </div>
+      )}
 
-      <div style={{ height: 1, background: '#F1F5F9', margin: '16px 0' }} />
+      {(!activeSection || activeSection === 'tables') && <div style={{ height: 1, background: '#F1F5F9', margin: '16px 0' }} />}
 
       {/* ── 技术实现 ── */}
+      {(!activeSection || activeSection === 'techDocs') && (
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <span style={subStyle}>技术实现 {techDocs.length > 0 && <span style={{ color: '#10B981' }}>({techDocs.length})</span>}</span>
@@ -305,6 +311,7 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport }: Props) {
           </>
         )}
       </div>
+      )}
     </div>
   )
 }

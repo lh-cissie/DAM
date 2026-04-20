@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import ZoneSection from '../FeatureDetail/ZoneSection'
+import { Tabs } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import DevAssetsZone from './DevAssetsZone'
 import CrossFeaturesZone from './CrossFeaturesZone'
 import SwaggerImportModal from '../../components/import/SwaggerImportModal'
+import { listApis, listDbTables, listRelations, listTechDocsByService } from '../../api/assets'
 
 interface Props {
   serviceId: number
@@ -11,15 +13,44 @@ interface Props {
 export default function ServiceDetailPage({ serviceId }: Props) {
   const [swaggerOpen, setSwaggerOpen] = useState(false)
 
-  return (
-    <div style={{ paddingTop: 24 }}>
-      <ZoneSection color="green" label="开发资产" sublabel="接口 / 数据表 / 技术实现">
-        <DevAssetsZone serviceId={serviceId} onSwaggerImport={() => setSwaggerOpen(true)} />
-      </ZoneSection>
+  const { data: apis } = useQuery({ queryKey: ['apis', serviceId], queryFn: () => listApis({ serviceId }) })
+  const { data: tables } = useQuery({ queryKey: ['tables', serviceId], queryFn: () => listDbTables({ serviceId }) })
+  const { data: techDocs = [] } = useQuery({ queryKey: ['techDocs', serviceId], queryFn: () => listTechDocsByService(serviceId) })
+  const { data: relations = [] } = useQuery({
+    queryKey: ['service-feature-relations', serviceId],
+    queryFn: () => listRelations({ targetType: 'SERVICE', targetId: serviceId }),
+  })
+  const featureRelations = relations.filter(r => r.sourceType === 'FEATURE')
+  const apiCount = apis?.content?.length ?? 0
+  const tableCount = tables?.content?.length ?? 0
 
-      <ZoneSection color="purple" label="关联功能" sublabel="调用此服务的功能列表">
-        <CrossFeaturesZone serviceId={serviceId} />
-      </ZoneSection>
+  return (
+    <div style={{ paddingTop: 16 }}>
+      <Tabs
+        defaultActiveKey="apis"
+        items={[
+          {
+            key: 'apis',
+            label: `接口(${apiCount})`,
+            children: <DevAssetsZone serviceId={serviceId} onSwaggerImport={() => setSwaggerOpen(true)} activeSection="apis" />,
+          },
+          {
+            key: 'tables',
+            label: `数据表(${tableCount})`,
+            children: <DevAssetsZone serviceId={serviceId} onSwaggerImport={() => setSwaggerOpen(true)} activeSection="tables" />,
+          },
+          {
+            key: 'techDocs',
+            label: `技术实现(${techDocs.length})`,
+            children: <DevAssetsZone serviceId={serviceId} onSwaggerImport={() => setSwaggerOpen(true)} activeSection="techDocs" />,
+          },
+          {
+            key: 'features',
+            label: `关联功能(${featureRelations.length})`,
+            children: <CrossFeaturesZone serviceId={serviceId} />,
+          },
+        ]}
+      />
 
       <SwaggerImportModal
         open={swaggerOpen}
@@ -30,3 +61,4 @@ export default function ServiceDetailPage({ serviceId }: Props) {
     </div>
   )
 }
+
