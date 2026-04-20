@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Card, Input, Button, Checkbox, Progress, Tag, message } from 'antd'
-import { SearchOutlined } from '@ant-design/icons'
+import { SearchOutlined, PaperClipOutlined } from '@ant-design/icons'
 import { skillApi } from '../../api/skill'
 import type { MatchedNode } from '../../api/skill'
 
@@ -23,6 +23,13 @@ export default function MatchPanel({ onSelectionChange }: Props) {
   const [isMatching, setIsMatching] = useState(false)
   const [results, setResults] = useState<MatchedNode[]>([])
   const [visibleCount, setVisibleCount] = useState(0)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleFileSelect = (file: File) => {
+    const reader = new FileReader()
+    reader.onload = ev => setPastedImage(ev.target?.result as string)
+    reader.readAsDataURL(file)
+  }
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
   // 逐条浮现动画
@@ -74,7 +81,7 @@ export default function MatchPanel({ onSelectionChange }: Props) {
         setSelectedIds([result.suggested_entry_feature_id])
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || '请求失败'
+      const msg = err?.response?.data?.error || err?.response?.data?.message || err?.message || '请求失败'
       console.error('Match error:', err)
       message.error(`匹配失败：${msg}`)
     } finally {
@@ -99,14 +106,24 @@ export default function MatchPanel({ onSelectionChange }: Props) {
           onChange={e => setText(e.target.value)}
           style={{ marginBottom: 8 }}
         />
-        {/* 截图粘贴区 — 全局 paste 监听，此处只显示状态 */}
+        {/* 隐藏 file input，用于点击上传图片 */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          onChange={e => { const f = e.target.files?.[0]; if (f) handleFileSelect(f); e.target.value = '' }}
+        />
+        {/* 截图粘贴区 — 全局 paste 监听 或 点击上传 */}
         <div
+          onClick={() => fileInputRef.current?.click()}
           style={{
             border: `1px dashed ${pastedImage ? '#3b82f6' : '#d1d5db'}`, borderRadius: 6, padding: '10px',
             textAlign: 'center', color: '#9ca3af', marginBottom: 8,
             minHeight: 48, display: 'flex',
             alignItems: 'center', justifyContent: 'center',
             background: pastedImage ? '#eff6ff' : undefined,
+            cursor: 'pointer',
           }}
         >
           {pastedImage
@@ -115,10 +132,10 @@ export default function MatchPanel({ onSelectionChange }: Props) {
                 <Button
                   type="text" size="small"
                   style={{ position: 'absolute', top: -8, right: -8, background: '#fff', border: '1px solid #e5e7eb', borderRadius: '50%', width: 18, height: 18, padding: 0, lineHeight: '16px', fontSize: 10 }}
-                  onClick={() => setPastedImage(null)}
+                  onClick={(e) => { e.stopPropagation(); setPastedImage(null) }}
                 >✕</Button>
               </div>
-            : <span style={{ fontSize: 13 }}>📎 粘贴截图（可选）</span>
+            : <span style={{ fontSize: 13 }}><PaperClipOutlined /> 点击上传图片，或 Ctrl+V 粘贴截图</span>
           }
         </div>
         <Button type="primary" block loading={isMatching} icon={<SearchOutlined />} onClick={handleMatch}>

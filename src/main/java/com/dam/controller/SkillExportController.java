@@ -25,6 +25,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import java.util.Comparator;
 
 @Slf4j
 @RestController
@@ -223,9 +224,12 @@ public class SkillExportController {
                                 // 4. Filter by confidence >= 0.6
                                 if (confidence >= 0.6) {
                                     Map<String, Object> nodeMap = new LinkedHashMap<>();
-                                    nodeMap.put("nodeType", node.path("node_type").asText());
-                                    nodeMap.put("nodeId", node.path("node_id").asText());
-                                    nodeMap.put("nodeName", node.path("node_name").asText());
+                                    nodeMap.put("entity_type", node.path("node_type").asText());
+                                    // Parse numeric ID from strings like "FEAT#10" → 10
+                                    String rawId = node.path("node_id").asText();
+                                    long numericId = parseNumericId(rawId);
+                                    nodeMap.put("entity_id", numericId);
+                                    nodeMap.put("entity_name", node.path("node_name").asText());
                                     nodeMap.put("confidence", confidence);
                                     nodeMap.put("reason", node.path("reason").asText());
                                     allMatchedNodes.add(nodeMap);
@@ -236,7 +240,19 @@ public class SkillExportController {
                 }
             }
 
-            return ResponseEntity.ok(Map.of("matchedNodes", allMatchedNodes));
+            // Find highest-confidence FEATURE as suggested entry point
+            Long suggestedFeatureId = allMatchedNodes.stream()
+                    .filter(m -> "FEATURE".equals(m.get("entity_type")))
+                    .max(Comparator.comparingDouble(m -> (double) m.get("confidence")))
+                    .map(m -> (Long) m.get("entity_id"))
+                    .orElse(null);
+
+            Map<String, Object> matchResponse = new LinkedHashMap<>();
+            matchResponse.put("matched_nodes", allMatchedNodes);
+            if (suggestedFeatureId != null) {
+                matchResponse.put("suggested_entry_feature_id", suggestedFeatureId);
+            }
+            return ResponseEntity.ok(matchResponse);
 
         } catch (Exception e) {
             log.warn("Match nodes failed: {}", e.getMessage(), e);
@@ -411,4 +427,18 @@ public class SkillExportController {
     public record BatchExportRequest(List<Long> featureIds) {}
 
     public record MatchRequest(String text, String imageBase64) {}
+
+    /**
+     * Parse numeric ID from strings like "FEAT#10" → 10, or plain "10" → 10.
+     */
+    private long parseNumericId(String rawId) {
+        if (rawId == null || rawId.isEmpty()) return 0;
+        int hashIdx = rawId.indexOf('#');
+        String numPart = hashIdx >= 0 ? rawId.substring(hashIdx + 1) : rawId;
+        try {
+            return Long.parseLong(numPart.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 }
