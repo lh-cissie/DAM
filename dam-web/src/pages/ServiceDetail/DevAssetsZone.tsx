@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { Button, Input, Select, Spin, message, Tag } from 'antd'
+import { Button, Input, Select, Spin, message, Tag, Checkbox, Modal } from 'antd'
 import { PlusOutlined, DeleteOutlined, CloudUploadOutlined, FileTextOutlined, LinkOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -103,6 +103,10 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport, activeSectio
   const [showTableForm, setShowTableForm] = useState(false)
   const [tableName, setTableName] = useState('')
 
+  // Batch selection
+  const [selectedApiIds, setSelectedApiIds] = useState<number[]>([])
+  const [selectedTableIds, setSelectedTableIds] = useState<number[]>([])
+
   // TechDoc inline form
   const [showTdForm, setShowTdForm] = useState(false)
   const [tdTitle, setTdTitle] = useState('')
@@ -188,7 +192,25 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport, activeSectio
       {(!activeSection || activeSection === 'apis') && (
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={subStyle}>接口 {apis.content.length > 0 && <span style={{ color: '#3B82F6' }}>({apis.content.length})</span>}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Checkbox
+              checked={selectedApiIds.length === apis.content.length && apis.content.length > 0}
+              indeterminate={selectedApiIds.length > 0 && selectedApiIds.length < apis.content.length}
+              onChange={e => setSelectedApiIds(e.target.checked ? apis.content.map((a: ApiAsset) => a.id) : [])}
+            />
+            <span style={subStyle}>接口 {apis.content.length > 0 && <span style={{ color: '#3B82F6' }}>({apis.content.length})</span>}</span>
+            {selectedApiIds.length > 0 && (
+              <Button danger size="small" onClick={() => Modal.confirm({
+                title: `确认删除选中的 ${selectedApiIds.length} 个接口？`,
+                okText: '确认删除', okButtonProps: { danger: true }, cancelText: '取消',
+                onOk: async () => {
+                  await Promise.all(selectedApiIds.map(id => deleteApi(id)))
+                  setSelectedApiIds([])
+                  qc.invalidateQueries({ queryKey: ['service-apis', serviceId] })
+                },
+              })}>删除选中({selectedApiIds.length})</Button>
+            )}
+          </div>
           <div style={{ display: 'flex', gap: 6 }}>
             <Button size="small" type="text" onClick={onSwaggerImport} icon={<CloudUploadOutlined />}>导入接口</Button>
             <Button size="small" type="text" icon={<PlusOutlined />} onClick={() => setShowApiForm(s => !s)}>新建</Button>
@@ -204,6 +226,13 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport, activeSectio
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Checkbox
+                      checked={selectedApiIds.includes(api.id)}
+                      onChange={e => setSelectedApiIds(e.target.checked
+                        ? [...selectedApiIds, api.id]
+                        : selectedApiIds.filter(i => i !== api.id)
+                      )}
+                    />
                     <Tag style={{ margin: 0, fontSize: 10, padding: '0 5px', lineHeight: '18px', color: '#fff', background: METHOD_COLORS[api.httpMethod] ?? '#999', border: 'none' }}>
                       {api.httpMethod}
                     </Tag>
@@ -237,7 +266,25 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport, activeSectio
       {(!activeSection || activeSection === 'tables') && (
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={subStyle}>数据表 {tables.content.length > 0 && <span style={{ color: '#3B82F6' }}>({tables.content.length})</span>}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Checkbox
+              checked={selectedTableIds.length === tables.content.length && tables.content.length > 0}
+              indeterminate={selectedTableIds.length > 0 && selectedTableIds.length < tables.content.length}
+              onChange={e => setSelectedTableIds(e.target.checked ? tables.content.map((t: DbTable) => t.id) : [])}
+            />
+            <span style={subStyle}>数据表 {tables.content.length > 0 && <span style={{ color: '#3B82F6' }}>({tables.content.length})</span>}</span>
+            {selectedTableIds.length > 0 && (
+              <Button danger size="small" onClick={() => Modal.confirm({
+                title: `确认删除选中的 ${selectedTableIds.length} 个数据表？`,
+                okText: '确认删除', okButtonProps: { danger: true }, cancelText: '取消',
+                onOk: async () => {
+                  await Promise.all(selectedTableIds.map(id => deleteDbTable(id)))
+                  setSelectedTableIds([])
+                  qc.invalidateQueries({ queryKey: ['service-tables', serviceId] })
+                },
+              })}>删除选中({selectedTableIds.length})</Button>
+            )}
+          </div>
           <Button size="small" type="text" icon={<PlusOutlined />} onClick={() => setShowTableForm(s => !s)}>新建</Button>
         </div>
         {tablesLoading ? <Spin size="small" /> : (
@@ -249,7 +296,16 @@ export default function DevAssetsZone({ serviceId, onSwaggerImport, activeSectio
                 background: '#FAFAFA', border: '1px solid #FEF3C7', borderLeft: '3px solid #F59E0B', borderRadius: 4,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontFamily: 'monospace', fontSize: 12, fontWeight: 600, color: '#374151' }}>{table.name}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Checkbox
+                      checked={selectedTableIds.includes(table.id)}
+                      onChange={e => setSelectedTableIds(e.target.checked
+                        ? [...selectedTableIds, table.id]
+                        : selectedTableIds.filter(i => i !== table.id)
+                      )}
+                    />
+                    <span style={{ fontFamily: 'monospace', fontSize: 12, fontWeight: 600, color: '#374151' }}>{table.name}</span>
+                  </div>
                   <Button type="text" size="small" icon={<DeleteOutlined />} danger onClick={() => deleteTableMutation.mutate(table.id)} />
                 </div>
                 <TableApiContext tableId={table.id} />
