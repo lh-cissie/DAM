@@ -23,6 +23,11 @@ public class ServiceController {
         return ApiResponse.ok(service.list(q, pageable));
     }
 
+    @GetMapping("/by-domain/{domainId}")
+    public ApiResponse<java.util.List<com.dam.entity.Service>> listByDomain(@PathVariable Long domainId) {
+        return ApiResponse.ok(service.listByDomain(domainId));
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<com.dam.entity.Service> get(@PathVariable Long id) {
         return ApiResponse.ok(service.get(id));

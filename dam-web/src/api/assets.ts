@@ -134,6 +134,9 @@ export const updateService = (id: number, data: Partial<ServiceAsset>) =>
 export const deleteService = (id: number) =>
   http.delete(`/api/v1/services/${id}`).then(() => undefined)
 
+export const listServicesByDomain = (domainId: number) =>
+  http.get<ServiceAsset[]>(`/api/v1/services/by-domain/${domainId}`).then(r => r.data)
+
 // ---- APIs ----
 export const listApis = (params?: { q?: string; page?: number; size?: number; serviceId?: number }) =>
   http.get<PageResult<ApiAsset>>('/api/v1/apis', { params }).then(r => r.data)

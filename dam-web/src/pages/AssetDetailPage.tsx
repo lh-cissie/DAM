@@ -20,12 +20,12 @@ import {
 } from '../api/assets'
 import DetailTab from '../components/detail/DetailTab'
 import RelationGraphTab from '../components/detail/RelationGraphTab'
-import SkillExportTab from '../components/detail/SkillExportTab'
-import TechStackTab from '../components/detail/TechStackTab'
 import { useAncestors } from '../hooks/useAncestors'
 import FeatureDetailPage from './FeatureDetail'
 import ServiceDetailPage from './ServiceDetail'
-import type { Feature } from '../types'
+import DomainDetail from './DomainDetail'
+import ApplicationDetail from './ApplicationDetail'
+import type { Feature, Domain, Application } from '../types'
 
 function routeTypeToEntityType(raw: string): EntityType {
   const map: Record<string, EntityType> = {
@@ -169,6 +169,10 @@ export default function AssetDetailPage() {
           <FeatureDetailPage featureId={id} feature={data as Partial<Feature>} />
         ) : entityType === 'SERVICE' ? (
           <ServiceDetailPage serviceId={id} />
+        ) : entityType === 'DOMAIN' ? (
+          <DomainDetail domainId={id} domain={data as unknown as Domain} />
+        ) : entityType === 'APPLICATION' ? (
+          <ApplicationDetail applicationId={id} application={data as unknown as Application} />
         ) : (
           <Tabs
             defaultActiveKey="detail"
@@ -183,11 +187,6 @@ export default function AssetDetailPage() {
                 key: 'graph',
                 label: '关系图',
                 children: <RelationGraphTab entityType={entityType} id={id} />,
-              },
-              {
-                key: 'skill',
-                label: 'Skill 导出',
-                children: <SkillExportTab entityType={entityType} id={id} featureName={title} />,
               },
             ]}
           />

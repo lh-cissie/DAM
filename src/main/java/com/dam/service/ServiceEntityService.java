@@ -24,6 +24,10 @@ public class ServiceEntityService {
         return repository.findAll(pageable);
     }
 
+    public java.util.List<com.dam.entity.Service> listByDomain(Long domainId) {
+        return repository.findByDomainId(domainId);
+    }
+
     public com.dam.entity.Service get(Long id) {
         return repository.findById(id).orElseThrow(() -> BusinessException.notFound("Service not found: " + id));
     }
