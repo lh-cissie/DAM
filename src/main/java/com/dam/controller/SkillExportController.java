@@ -175,11 +175,22 @@ public class SkillExportController {
         }
 
         // 2. Extract keywords from query (split on spaces/punctuation, min length 2)
-        List<String> keywords = Arrays.stream(queryText.split("[\\s，。、；：？！,.;:?! ]+"))
-                .map(String::toLowerCase)
-                .filter(w -> w.length() >= 2)
-                .distinct()
-                .toList();
+        //    Also add Chinese 2-char bigrams so "接单偏好" → ["接单","单偏","偏好"]
+        Set<String> kwSet = new LinkedHashSet<>();
+        for (String token : queryText.split("[\\s，。、；：？！,.;:?! ]+")) {
+            String t = token.toLowerCase();
+            if (t.length() >= 2) kwSet.add(t);
+            // Generate bigrams for tokens with Chinese chars
+            if (t.length() > 2) {
+                for (int i = 0; i < t.length() - 1; i++) {
+                    String bigram = t.substring(i, i + 2);
+                    if (bigram.chars().anyMatch(c -> c >= 0x4E00 && c <= 0x9FFF)) {
+                        kwSet.add(bigram);
+                    }
+                }
+            }
+        }
+        List<String> keywords = new ArrayList<>(kwSet);
 
         if (keywords.isEmpty()) {
             return ResponseEntity.ok(Map.of("matched_nodes", List.of()));

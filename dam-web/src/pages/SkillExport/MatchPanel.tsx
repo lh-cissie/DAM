@@ -174,7 +174,6 @@ export default function MatchPanel({ onSelectionChange }: Props) {
                 <Checkbox
                   checked={selectedIds.includes(r.entity_id)}
                   onChange={e => toggleSelect(r.entity_id, e.target.checked)}
-                  disabled={r.entity_type !== 'FEATURE'}
                 />
                 <Tag color={ENTITY_COLORS[r.entity_type] || 'default'} style={{ fontSize: 10, margin: 0 }}>
                   {r.entity_type}
