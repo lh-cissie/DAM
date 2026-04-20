@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
-import { Tree, Dropdown, message, Popconfirm, Spin } from 'antd'
+import { Tree, Dropdown, message, Popconfirm, Spin, Button, Modal } from 'antd'
 import type { DataNode, EventDataNode } from 'antd/es/tree'
 import {
   AppstoreOutlined,
@@ -8,6 +8,7 @@ import {
   DatabaseOutlined,
   FileTextOutlined,
   FolderOutlined,
+  CheckSquareOutlined,
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -116,8 +117,11 @@ export default function AssetTree({ viewType, children }: Props) {
   const [swaggerServiceId, setSwaggerServiceId] = useState<number | null>(null)
   const [ddlServiceId, setDdlServiceId] = useState<number | null>(null)
   const [treeWidth, setTreeWidth] = useState(260)
+  const [batchMode, setBatchMode] = useState(false)
+  const [checkedKeys, setCheckedKeys] = useState<string[]>([])
   const resizeRef = useRef<HTMLDivElement>(null)
   const treeWidthRef = useRef(treeWidth)
+  const loadingKeysRef = useRef(new Set<string>())
   treeWidthRef.current = treeWidth
 
   // Build initial root nodes
@@ -160,6 +164,10 @@ export default function AssetTree({ viewType, children }: Props) {
   const onLoadData = useCallback(
     async (node: EventDataNode<TreeNodeData>) => {
       const n = node as unknown as TreeNodeData
+      const key = n.key as string
+      // Guard against concurrent or duplicate loads
+      if (loadingKeysRef.current.has(key)) return
+      loadingKeysRef.current.add(key)
       const { entityType, pgId } = n
       let children: TreeNodeData[] = []
 
@@ -256,7 +264,7 @@ export default function AssetTree({ viewType, children }: Props) {
       }
 
       setTreeData(prev => updateTreeData(prev, n.key as string, children))
-      setLoadedKeys(prev => [...prev, n.key as string])
+      // loadedKeys is managed via the Tree's onLoad callback
     },
     []
   )
@@ -301,6 +309,8 @@ export default function AssetTree({ viewType, children }: Props) {
 
   const handleSelect = (_: unknown, info: { node: EventDataNode<TreeNodeData> }) => {
     const n = info.node as unknown as TreeNodeData
+    // FEATURE_GROUP has no dedicated detail page — skip navigation
+    if (n.entityType === 'FEATURE_GROUP') return
     const routeType = n.entityType.toLowerCase().replace(/_/g, '_')
     navigate(`/assets/${routeType}/${n.pgId}`)
   }
@@ -357,14 +367,21 @@ export default function AssetTree({ viewType, children }: Props) {
           <span style={{ fontSize: 12, color: '#8c8c8c', fontWeight: 500 }}>
             {viewType === 'product' ? '产品线' : '领域'}
           </span>
-          <div
-            title={rootLabel}
-            style={{ cursor: 'pointer', color: '#1677ff', fontSize: 16, lineHeight: 1, padding: '0 2px' }}
-            onClick={() =>
-              setCreateModal({ parentType: rootEntityType, parentId: 0, childType: rootEntityType })
-            }
-          >
-            +
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <Button
+              type="text" size="small" title="批量操作"
+              icon={<CheckSquareOutlined style={{ color: batchMode ? '#3B82F6' : undefined }} />}
+              onClick={() => { setBatchMode(b => !b); setCheckedKeys([]) }}
+            />
+            <div
+              title={rootLabel}
+              style={{ cursor: 'pointer', color: '#1677ff', fontSize: 16, lineHeight: 1, padding: '0 2px' }}
+              onClick={() =>
+                setCreateModal({ parentType: rootEntityType, parentId: 0, childType: rootEntityType })
+              }
+            >
+              +
+            </div>
           </div>
         </div>
 
@@ -378,16 +395,55 @@ export default function AssetTree({ viewType, children }: Props) {
           <Tree
             showIcon
             blockNode
+            checkable={batchMode}
+            checkedKeys={checkedKeys}
+            onCheck={(keys) => setCheckedKeys(keys as string[])}
             treeData={treeData as DataNode[]}
             loadData={onLoadData as (node: EventDataNode<DataNode>) => Promise<void>}
             loadedKeys={loadedKeys}
-            onRightClick={handleRightClick as (info: { event: React.MouseEvent; node: EventDataNode<DataNode> }) => void}
-            onSelect={handleSelect as (selectedKeys: unknown, info: { node: EventDataNode<DataNode> }) => void}
+            onLoad={(keys) => setLoadedKeys(keys as string[])}
+            onRightClick={batchMode ? undefined : (handleRightClick as (info: { event: React.MouseEvent; node: EventDataNode<DataNode> }) => void)}
+            onSelect={batchMode ? undefined : (handleSelect as (selectedKeys: unknown, info: { node: EventDataNode<DataNode> }) => void)}
             style={{
               fontSize: 14,
             }}
             className="dam-asset-tree"
           />
+          {/* Batch mode float bar */}
+          {batchMode && (
+            <div style={{
+              position: 'sticky', bottom: 0,
+              background: '#fff', border: '1px solid #e5e7eb',
+              borderRadius: 8, padding: '8px 12px',
+              boxShadow: '0 -2px 8px rgba(0,0,0,0.1)',
+              display: 'flex', gap: 8, alignItems: 'center',
+            }}>
+              <span style={{ fontSize: 12, flex: 1 }}>已选 {checkedKeys.length} 项</span>
+              <Button danger size="small" disabled={checkedKeys.length === 0} onClick={() => {
+                Modal.confirm({
+                  title: `确认删除选中的 ${checkedKeys.length} 项资产？`,
+                  content: '此操作不可撤销。',
+                  okText: '确认删除', okButtonProps: { danger: true }, cancelText: '取消',
+                  onOk: async () => {
+                    const nodes = checkedKeys.map(key => {
+                      const parts = key.split('_')
+                      const id = parseInt(parts[parts.length - 1], 10)
+                      const entityType = parts.slice(0, -1).join('_') as EntityType
+                      return { entityType, id }
+                    })
+                    await Promise.all(nodes.map(n => deleteAsset(n.entityType, n.id)))
+                    setBatchMode(false)
+                    setCheckedKeys([])
+                    setTreeData([])
+                    setLoadedKeys([])
+                    loadRootNodes()
+                    message.success(`已删除 ${nodes.length} 项`)
+                  },
+                })
+              }}>删除选中</Button>
+              <Button size="small" onClick={() => { setBatchMode(false); setCheckedKeys([]) }}>取消</Button>
+            </div>
+          )}
         </div>
       </div>
 
