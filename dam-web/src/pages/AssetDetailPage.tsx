@@ -25,7 +25,9 @@ import FeatureDetailPage from './FeatureDetail'
 import ServiceDetailPage from './ServiceDetail'
 import DomainDetail from './DomainDetail'
 import ApplicationDetail from './ApplicationDetail'
+import ApiDetail from './ApiDetail'
 import type { Feature, Domain, Application } from '../types'
+import type { ApiAsset } from '../types'
 
 function routeTypeToEntityType(raw: string): EntityType {
   const map: Record<string, EntityType> = {
@@ -173,6 +175,8 @@ export default function AssetDetailPage() {
           <DomainDetail domainId={id} domain={data as unknown as Domain} />
         ) : entityType === 'APPLICATION' ? (
           <ApplicationDetail applicationId={id} application={data as unknown as Application} />
+        ) : entityType === 'API' ? (
+          <ApiDetail apiId={id} api={data as unknown as ApiAsset} />
         ) : (
           <Tabs
             defaultActiveKey="detail"
