@@ -32,4 +32,10 @@ public class Requirement extends BaseEntity {
 
     @Column(name = "group_id")
     private Long groupId;
+
+    @Column(name = "status", length = 20, nullable = false)
+    private String status = "TODO";
+
+    @Column(name = "priority", length = 4, nullable = false)
+    private String priority = "P1";
 }

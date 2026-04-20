@@ -48,6 +48,8 @@ public class RequirementService {
         if (patch.getFeatureId() != null) existing.setFeatureId(patch.getFeatureId());
         if (patch.getContent() != null) existing.setContent(patch.getContent());
         if (patch.getSourceUrl() != null) existing.setSourceUrl(patch.getSourceUrl());
+        if (patch.getStatus() != null) existing.setStatus(patch.getStatus());
+        if (patch.getPriority() != null) existing.setPriority(patch.getPriority());
         Requirement saved = repository.save(existing);
         logService.log(userId, "UPDATE", "REQUIREMENT", saved.getId(), saved.getTitle());
         eventPublisher.publishEvent(new AssetChangedEvent(EntityType.REQUIREMENT, saved.getId(), "UPDATE"));
