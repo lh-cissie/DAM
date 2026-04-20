@@ -102,6 +102,8 @@ export interface Requirement {
   content: string
   sourceUrl?: string
   groupId?: number
+  status: 'TODO' | 'IN_PROGRESS' | 'DONE'
+  priority: 'P0' | 'P1' | 'P2'
 }
 
 export interface Document {

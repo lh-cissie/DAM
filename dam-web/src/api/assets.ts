@@ -99,6 +99,9 @@ export const createRequirement = (data: Partial<Requirement>) =>
 export const updateRequirement = (id: number, data: Partial<Requirement>) =>
   http.put<Requirement>(`/api/v1/requirements/${id}`, data).then(r => r.data)
 
+export const patchRequirement = (id: number, data: Partial<Pick<Requirement, 'status' | 'priority' | 'content' | 'sourceUrl' | 'title'>>) =>
+  http.put<Requirement>(`/api/v1/requirements/${id}`, data).then(r => r.data)
+
 export const deleteRequirement = (id: number) =>
   http.delete(`/api/v1/requirements/${id}`).then(() => undefined)
 
