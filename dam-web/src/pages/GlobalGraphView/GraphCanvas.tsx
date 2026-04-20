@@ -4,17 +4,17 @@ import { Graph } from '@antv/g6'
 import type { GraphNode, GraphEdge } from './useGraphData'
 
 const NODE_COLORS: Record<string, string> = {
-  PRODUCT_LINE: '#1677FF',
-  APPLICATION: '#13C2C2',
-  FEATURE: '#52C41A',
-  PAGE: '#FAAD14',
-  REQUIREMENT: '#FA8C16',
-  DOMAIN: '#722ED1',
-  SERVICE: '#EB2F96',
-  API: '#FF4D4F',
-  DB_TABLE: '#597EF7',
-  TECH_DOC: '#8C8C8C',
-  CODE_PATH: '#8C8C8C',
+  PRODUCT_LINE: '#0ea5e9',
+  APPLICATION: '#06b6d4',
+  FEATURE: '#f97316',
+  PAGE: '#ec4899',
+  REQUIREMENT: '#fb923c',
+  DOMAIN: '#f59e0b',
+  SERVICE: '#22c55e',
+  API: '#3b82f6',
+  DB_TABLE: '#ef4444',
+  TECH_DOC: '#6b7280',
+  CODE_PATH: '#8b5cf6',
 }
 
 const EDGE_COLORS: Record<string, string> = {
@@ -108,6 +108,7 @@ const GraphCanvas = forwardRef<GraphCanvasHandle, Props>(
         height,
         autoFit: 'view',
         behaviors: ['drag-canvas', 'zoom-canvas', 'drag-element', 'click-select'],
+        plugins: [{ type: 'minimap', size: [160, 100], className: 'dam-g6-minimap' } as any],
         layout: {
           type: 'dagre',
           rankdir: 'TB',
@@ -120,26 +121,35 @@ const GraphCanvas = forwardRef<GraphCanvasHandle, Props>(
             const color = NODE_COLORS[entityType] || '#8C8C8C'
             const states: string[] = d.states || []
             const isInactive = states.includes('inactive') || states.includes('dim')
+            const rawName = d.data?.name || d.id || ''
+            const displayName = rawName.length > 16 ? rawName.slice(0, 14) + '\u2026' : rawName
             return {
-              fill: isInactive ? '#d9d9d9' : color,
-              stroke: isInactive ? '#bfbfbf' : color,
-              labelText: (d.data?.name || d.id || '').substring(0, 14),
-              labelFill: isInactive ? '#bfbfbf' : '#fff',
-              labelBackground: false,
-              r: 20,
-              opacity: isInactive ? 0.3 : 1,
+              fill: isInactive ? '#1f2937' : '#1e2433',
+              stroke: isInactive ? '#374151' : color,
+              lineWidth: isInactive ? 1 : 2,
+              radius: 8,
+              size: [160, 48],
+              labelText: displayName,
+              labelFill: isInactive ? '#4b5563' : '#f3f4f6',
+              labelFontSize: 12,
+              labelFontWeight: 500,
+              opacity: isInactive ? 0.35 : 1,
             }
           },
         },
         edge: {
           style: (d: any) => {
             const relationType: string = d.data?.relationType || ''
-            const color = EDGE_COLORS[relationType] || '#ccc'
+            const color = EDGE_COLORS[relationType] || '#6b7280'
             const states: string[] = d.states || []
             const isInactive = states.includes('inactive')
+            const lineWidth = relationType === 'DEPENDS_ON' ? 3 : relationType === 'CALLS' ? 2 : 1
+            const lineDash = (relationType === 'DEPENDS_ON' || relationType === 'CALLS') ? [] : [4, 2]
             return {
-              stroke: isInactive ? '#d9d9d9' : color,
-              labelText: d.data?.relationType || '',
+              stroke: isInactive ? '#374151' : color,
+              lineWidth: isInactive ? 1 : lineWidth,
+              lineDash: isInactive ? [4, 2] : lineDash,
+              labelText: relationType === 'DEPENDS_ON' || relationType === 'CALLS' ? relationType : '',
               labelFontSize: 10,
               endArrow: true,
               opacity: isInactive ? 0.2 : 0.8,

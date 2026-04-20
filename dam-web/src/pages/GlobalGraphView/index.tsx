@@ -19,7 +19,6 @@ const GlobalGraphView: React.FC = () => {
   const [filterPanelOpen, setFilterPanelOpen] = useState(false)
   const [selectedNode, setSelectedNode] = useState<any>(null)
   const [layoutType, setLayoutType] = useState<'dagre' | 'force'>('dagre')
-  const [rangeModalOpen, setRangeModalOpen] = useState(false)
 
   const graphCanvasRef = useRef<GraphCanvasHandle>(null)
   // graphRef pointing to the G6 Graph instance (exposed from GraphCanvas internals via highlight hook)
@@ -32,14 +31,10 @@ const GlobalGraphView: React.FC = () => {
     useHighlight(graphInternalRef)
 
   useEffect(() => {
-    if (!hasState) {
-      setRangeModalOpen(true)
-    } else {
-      const rangeConfig: RangeConfig = graphState?.rangeConfig || { type: 'all' }
-      loadGraph(rangeConfig)
-    }
+    const rangeConfig: RangeConfig = graphState?.rangeConfig || { type: 'all' }
+    loadGraph(rangeConfig)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasState])
+  }, [])
 
   // Listen for context-menu highlight events from GraphCanvas
   useEffect(() => {
@@ -68,12 +63,6 @@ const GlobalGraphView: React.FC = () => {
     },
     [],
   )
-
-  const handleConfirmRange = (config: RangeConfig) => {
-    setRangeModalOpen(false)
-    loadGraph(config)
-    saveState({ rangeConfig: config })
-  }
 
   return (
     <div className={styles.container}>
@@ -115,7 +104,7 @@ const GlobalGraphView: React.FC = () => {
           onFilterChange={handleFilterChange}
         />
       </div>
-      <RangeSelectorModal open={rangeModalOpen} onConfirm={handleConfirmRange} />
+      <RangeSelectorModal open={false} onConfirm={() => {}} />
     </div>
   )
 }
