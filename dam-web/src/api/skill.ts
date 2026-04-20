@@ -18,43 +18,31 @@ export interface MatchResponse {
   suggested_entry_feature_id?: number
 }
 
+// 后端 /api/v1/skill/export/{id}/preview 实际返回格式
 export interface SkillPreview {
-  feature: { id: number; name: string }
-  layer1: {
-    requirements: Array<{ id: number; title: string; included: boolean }>
-    apis: Array<{ id: number; path: string; included: boolean }>
-    pages: Array<{ id: number; name: string; included: boolean }>
-  }
-  layer2: {
-    tables: Array<{ id: number; name: string; included: boolean }>
-    services: Array<{ id: number; name: string; included: boolean }>
-    techDocs: Array<{ id: number; title: string; included: boolean }>
-    codePaths: Array<{ id: number; path: string; included: boolean }>
-  }
-  layer3: {
-    dependencies: Array<{ id: number; name: string; included: boolean }>
-  }
+  featureId: number
+  featureName: string
+  apis: Array<{ id: number; httpMethod: string; path: string; name?: string; included: boolean }>
+  tables: Array<{ id: number; name: string; included: boolean }>
+  codePaths: Array<{ id: number; repoName: string; filePath: string; included: boolean }>
+  requirementCount: number
+  serviceCount: number
 }
 
 export const skillApi = {
   // AI 节点匹配
   match: (req: MatchRequest) =>
-    http.post<{ data: MatchResponse }>('/api/v1/skill/match', req).then(r => r.data.data),
+    http.post<MatchResponse>('/api/v1/skill/match', req).then(r => r.data),
 
   // 预览图遍历结果
   preview: (featureId: number) =>
-    http.get<{ data: SkillPreview }>(`/api/v1/skill/export/${featureId}/preview`).then(r => r.data.data),
+    http.get<SkillPreview>(`/api/v1/skill/export/${featureId}/preview`).then(r => r.data),
 
   // 生成单个 .md 文件（触发下载）
   generate: (featureId: number, options: {
-    depthMode?: 'LAYER1' | 'LAYER2' | 'LAYER3'
-    includedRequirementIds?: number[]
     includedApiIds?: number[]
-    includedPageIds?: number[]
     includedTableIds?: number[]
     includedServiceIds?: number[]
-    includedTechDocIds?: number[]
-    includedCodePathIds?: number[]
   }) =>
     http.post(`/api/v1/skill/export/${featureId}/generate`, options, { responseType: 'blob' }),
 

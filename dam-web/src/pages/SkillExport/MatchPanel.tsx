@@ -46,16 +46,20 @@ export default function MatchPanel({ onSelectionChange }: Props) {
     onSelectionChange(featureIds)
   }, [selectedIds, results, onSelectionChange])
 
-  // 截图粘贴
-  const handlePaste = (e: React.ClipboardEvent) => {
-    const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image'))
-    if (!item) return
-    const file = item.getAsFile()
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = ev => setPastedImage(ev.target?.result as string)
-    reader.readAsDataURL(file)
-  }
+  // 全局截图粘贴监听（不需要 div focus 也能触发）
+  useEffect(() => {
+    const handleGlobalPaste = (e: ClipboardEvent) => {
+      const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image'))
+      if (!item) return
+      const file = item.getAsFile()
+      if (!file) return
+      const reader = new FileReader()
+      reader.onload = ev => setPastedImage(ev.target?.result as string)
+      reader.readAsDataURL(file)
+    }
+    document.addEventListener('paste', handleGlobalPaste)
+    return () => document.removeEventListener('paste', handleGlobalPaste)
+  }, [])
 
   const handleMatch = async () => {
     if (!text.trim() && !pastedImage) { message.warning('请输入描述或粘贴截图'); return }
@@ -69,8 +73,10 @@ export default function MatchPanel({ onSelectionChange }: Props) {
       if (result.suggested_entry_feature_id) {
         setSelectedIds([result.suggested_entry_feature_id])
       }
-    } catch {
-      message.error('匹配失败，请重试')
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || '请求失败'
+      console.error('Match error:', err)
+      message.error(`匹配失败：${msg}`)
     } finally {
       setIsMatching(false)
     }
@@ -93,14 +99,14 @@ export default function MatchPanel({ onSelectionChange }: Props) {
           onChange={e => setText(e.target.value)}
           style={{ marginBottom: 8 }}
         />
-        {/* 截图粘贴区 */}
+        {/* 截图粘贴区 — 全局 paste 监听，此处只显示状态 */}
         <div
-          onPaste={handlePaste}
           style={{
-            border: '1px dashed #d1d5db', borderRadius: 6, padding: '10px',
+            border: `1px dashed ${pastedImage ? '#3b82f6' : '#d1d5db'}`, borderRadius: 6, padding: '10px',
             textAlign: 'center', color: '#9ca3af', marginBottom: 8,
-            cursor: 'pointer', minHeight: 48, display: 'flex',
+            minHeight: 48, display: 'flex',
             alignItems: 'center', justifyContent: 'center',
+            background: pastedImage ? '#eff6ff' : undefined,
           }}
         >
           {pastedImage
